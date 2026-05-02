@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Әкімші панелі</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    .tabs button{background:#fff;border:1px solid #e3e7f2;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
+    .tabs button.active{background:#5b8cff;color:#fff}
+    .tab{display:none}
+    .tab.active{display:block}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+    input,select,textarea{width:100%;padding:12px;border:1px solid #e3e7f2;border-radius:10px;font-family:inherit;font-size:14px;transition:all 0.2s;min-height:44px;box-sizing:border-box}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:#5b8cff;box-shadow:0 0 0 3px rgba(91,140,255,.1)}
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+    input[type="number"]{-moz-appearance:textfield}
+    input[name="age_from"]::-webkit-inner-spin-button,
+    input[name="age_from"]::-webkit-outer-spin-button{-webkit-appearance:auto;margin:0}
+    input[name="age_from"]{-moz-appearance:auto}
+    input[name="duration_months"]::-webkit-inner-spin-button,
+    input[name="duration_months"]::-webkit-outer-spin-button{-webkit-appearance:auto;margin:0}
+    input[name="duration_months"]{-moz-appearance:auto}
+    input[name="lessons_per_week"]::-webkit-inner-spin-button,
+    input[name="lessons_per_week"]::-webkit-outer-spin-button{-webkit-appearance:auto;margin:0}
+    input[name="lessons_per_week"]{-moz-appearance:auto}
+    input[name="experience"]::-webkit-inner-spin-button,
+    input[name="experience"]::-webkit-outer-spin-button{-webkit-appearance:auto;margin:0}
+    input[name="experience"]{-moz-appearance:auto}
+    textarea{min-height:100px;resize:vertical}
+    .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+    .btn--small{min-height:36px}
+    .btn--ghost{min-height:36px}
+    .multi-select-wrapper{position:relative;width:100%}
+    .multi-select-button{width:100%;padding:12px;border:1px solid #e3e7f2;border-radius:10px;background:#fff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:44px;font-size:14px;transition:all 0.2s}
+    .multi-select-button:hover{border-color:#5b8cff}
+    .multi-select-button.active{border-color:#5b8cff;box-shadow:0 0 0 3px rgba(91,140,255,.1)}
+    .multi-select-dropdown{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #e3e7f2;border-radius:10px;margin-top:4px;max-height:300px;overflow-y:auto;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.12);display:none}
+    .multi-select-dropdown.active{display:block}
+    .multi-select-item{padding:12px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all 0.2s;border-bottom:1px solid #f5f7ff}
+    .multi-select-item:last-child{border-bottom:none}
+    .multi-select-item:hover{background:#f5f7ff}
+    .multi-select-item input[type="checkbox"]{width:18px;height:18px;cursor:pointer;accent-color:#5b8cff}
+    .multi-select-item label{cursor:pointer;flex:1;margin:0;font-size:14px;color:#223}
+    .selected-count{color:#5b8cff;font-weight:600;font-size:12px;margin-left:8px}
+    label small{display:block;margin-top:6px;color:#667;font-size:12px;line-height:1.4}
+    .grid label{display:flex;flex-direction:column;gap:6px}
+    .grid label > *:first-child{font-weight:600;color:#223;font-size:14px}
+    .btn{background:#5b8cff;color:#fff;border:none;border-radius:10px;padding:10px 12px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-block}
+    .btn:hover{opacity:0.9}
+    .btn--ghost{background:#fff;border:1px solid #d7def2;color:#334}
+    .btn--success{background:#28a745}
+    .btn--danger{background:#dc3545}
+    .btn--small{padding:6px 10px;font-size:13px}
+    table{width:100%;border-collapse:collapse;margin-top:10px;background:#fff;border-radius:10px;overflow:hidden}
+    th,td{padding:12px;border-bottom:1px solid #eef1f7;text-align:left;font-size:14px}
+    th{background:#f5f7ff;font-weight:700;color:#223}
+    .wrap{max-width:1400px;margin:0 auto;padding:24px;background:#f8f9fb;min-height:100vh}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px;padding:20px;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.04)}
+    .top h1{margin:0;font-size:28px;font-weight:700;color:#223}
+    .muted{color:#667}
+    .inline{display:inline}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .actions form.inline{margin:0}
+    td .actions{white-space:nowrap}
+    .badge{padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;display:inline-block}
+    .badge-pending{background:#fff8e1;color:#f57c00;border:1px solid #ffe082}
+    .badge-approved{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7}
+    .badge-rejected{background:#ffebee;color:#c62828;border:1px solid #ef9a9a}
+    .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+    .modal.active{display:flex}
+    .modal-content{background:#fff;border-radius:20px;padding:32px;max-width:600px;width:90%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid #f0f2f5}
+    .modal-header h3{margin:0;font-size:22px;font-weight:700;color:#223}
+    .close-btn{background:#f8f9fb;border:none;font-size:24px;cursor:pointer;color:#667;width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+    .close-btn:hover{background:#e8ebf0;color:#223}
+    .form-section{margin-bottom:24px}
+    .form-section:last-child{margin-bottom:0}
+    .form-section h4{margin:0 0 12px;font-size:16px;color:#223;font-weight:600}
+    h2{margin:0 0 20px;font-size:24px;font-weight:700;color:#223}
+  </style>
+</head>
+<body>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div style="position:fixed;top:80px;right:20px;z-index:1000;max-width:400px">
+      {% for category, message in messages %}
+      <div style="padding:14px 18px;margin-bottom:12px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);animation:slideIn 0.3s ease-out;display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px;{% if category == 'success' %}background:#d4edda;color:#155724;border-left:4px solid #28a745{% elif category == 'danger' %}background:#f8d7da;color:#721c24;border-left:4px solid #dc3545{% elif category == 'warning' %}background:#fff3cd;color:#856404;border-left:4px solid #ffc107{% else %}background:#d1ecf1;color:#0c5460;border-left:4px solid #17a2b8{% endif %}">
+        <span>{{ message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <script>
+      setTimeout(() => {
+        document.querySelectorAll('[style*="slideIn"]').forEach(msg => {
+          msg.style.animation = 'slideOut 0.3s ease-out';
+          setTimeout(() => msg.remove(), 300);
+        });
+      }, 5000);
+      
+      // Custom confirm dialog with Kazakh buttons
+      function customConfirm(message) {
+        return new Promise((resolve) => {
+          const modal = document.createElement('div');
+          modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:10000;display:flex;align-items:center;justify-content:center;';
+          modal.innerHTML = `
+            <div style="background:#fff;border-radius:12px;padding:24px;max-width:400px;width:90%;box-shadow:0 8px 24px rgba(0,0,0,.2);">
+              <p style="margin:0 0 20px;font-size:15px;color:#223;line-height:1.5;">${message}</p>
+              <div style="display:flex;gap:12px;justify-content:flex-end;">
+                <button id="cancelBtn" style="padding:10px 20px;border:1px solid #e3e7f2;border-radius:8px;background:#fff;color:#334;cursor:pointer;font-weight:600;font-size:14px;">Болдырмау</button>
+                <button id="okBtn" style="padding:10px 20px;border:none;border-radius:8px;background:#5b8cff;color:#fff;cursor:pointer;font-weight:600;font-size:14px;">Жою</button>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(modal);
+          
+          modal.querySelector('#cancelBtn').onclick = () => {
+            document.body.removeChild(modal);
+            resolve(false);
+          };
+          modal.querySelector('#okBtn').onclick = () => {
+            document.body.removeChild(modal);
+            resolve(true);
+          };
+        });
+      }
+    </script>
+    <style>
+      @keyframes slideIn{from{transform:translateX(400px);opacity:0}to{transform:translateX(0);opacity:1}}
+      @keyframes slideOut{to{transform:translateX(400px);opacity:0}}
+    </style>
+    {% endif %}
+  {% endwith %}
+  
+  <div class="wrap">
+    <div class="top">
+      <h1>Әкімші панелі</h1>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <a href="/" class="btn btn--ghost">Сайтқа</a>
+        <div style="position: relative;">
+          <button id="profileBtn" style="background: #fff; border: 1px solid #e3e7f2; border-radius: 50%; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; padding: 0;" onmouseover="this.style.borderColor='#5b8cff'; this.style.boxShadow='0 0 0 3px rgba(91,140,255,.1)'" onmouseout="this.style.borderColor='#e3e7f2'; this.style.boxShadow='none'">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #667;">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </button>
+          <div id="profileDropdown" style="display: none; position: absolute; top: 100%; right: 0; margin-top: 8px; background: #fff; border: 1px solid #e3e7f2; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.15); min-width: 200px; z-index: 1000; overflow: hidden;">
+            <div style="padding: 16px; border-bottom: 1px solid #f0f2f5;">
+              <div style="font-weight: 600; color: #223; font-size: 14px; margin-bottom: 4px;">{{ current_user.name }}</div>
+              <div style="font-size: 12px; color: #667;">{{ current_user.email }}</div>
+    </div>
+            <button onclick="openProfileModal()" style="width: 100%; padding: 12px 16px; text-align: left; border: none; background: none; cursor: pointer; font-size: 14px; color: #223; transition: background 0.2s;" onmouseover="this.style.background='#f5f7ff'" onmouseout="this.style.background='none'">
+              Профильді өзгерту
+            </button>
+            <a href="{{ url_for('logout') }}" style="display: block; width: 100%; padding: 12px 16px; text-align: left; border: none; background: none; cursor: pointer; font-size: 14px; color: #dc3545; text-decoration: none; border-top: 1px solid #f0f2f5; transition: background 0.2s;" onmouseover="this.style.background='#fff5f5'" onmouseout="this.style.background='none'">
+              Шығу
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs" data-tabs>
+      <button data-tab="#enrollments" class="active">Өтініштер</button>
+      <button data-tab="#courses">Курстар</button>
+      <button data-tab="#teachers">Оқытушылар</button>
+      <button data-tab="#groups">Топтар</button>
+      <button data-tab="#students">Оқушылар</button>
+      <button data-tab="#curators">Кураторлар</button>
+    </div>
+
+    <!-- ЗАЯВКИ -->
+    <section id="enrollments" class="tab active">
+      <h2>Курстарға өтініштер</h2>
+      
+      <!-- Фильтры и поиск -->
+      <div style="background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.04);">
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: center;">
+          <!-- Поиск -->
+          <div style="flex: 1; min-width: 250px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #223; font-size: 14px;">Іздеу</label>
+            <input type="text" id="enrollmentSearch" placeholder="Аты-жөні бойынша іздеу..." style="width: 100%; padding: 10px 14px; border: 1px solid #e3e7f2; border-radius: 8px; font-size: 14px;" oninput="filterEnrollments()">
+          </div>
+          
+          <!-- Фильтр по статусу -->
+          <div style="flex: 1; min-width: 250px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #223; font-size: 14px;">Статус бойынша сүзгі</label>
+            <select id="enrollmentStatusFilter" style="width: 100%; padding: 10px 14px; border: 1px solid #e3e7f2; border-radius: 8px; font-size: 14px; cursor: pointer;" onchange="filterEnrollments()">
+              <option value="all">Барлығы</option>
+              <option value="pending">Күтуде</option>
+              <option value="approved">Мақұлданды</option>
+              <option value="rejected">Қабылданбады</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <table id="enrollmentsTable">
+        <thead>
+          <tr>
+            <th>Аты-жөні</th><th>Email</th><th>Телефон</th><th>Курс</th><th>Оқытушы</th>
+            <th>Топ</th><th>Құны</th><th>Статус</th><th>Күні</th><th>Әрекеттер</th>
+          </tr>
+        </thead>
+        <tbody id="enrollmentsTableBody">
+          {% for e in enrollments %}
+          <tr data-status="{{ e.status }}" data-name="{{ e.student_name|lower }}">
+            <td>{{ e.student_name }}</td>
+            <td>{{ e.student_email }}</td>
+            <td>{{ e.student_phone }}</td>
+            <td>{{ e.course.title }}</td>
+            <td>{{ e.teacher.full_name if e.teacher else '—' }}</td>
+            <td>{{ e.group.name if e.group else '—' }}</td>
+            <td>{{ e.payment_amount|int }}₸</td>
+            <td>
+              <span class="badge {% if e.status == 'pending' %}badge-pending{% elif e.status == 'approved' %}badge-approved{% else %}badge-rejected{% endif %}">
+                {% if e.status == 'pending' %}Күтуде{% elif e.status == 'approved' %}Мақұлданды{% else %}Қабылданбады{% endif %}
+              </span>
+            </td>
+            <td>{{ e.created_at.strftime('%d.%m.%Y') if e.created_at else '—' }}</td>
+            <td>
+              <div class="actions">
+                {% if e.status == 'pending' %}
+                <form method="post" action="{{ url_for('approve_enrollment', enrollment_id=e.id) }}" class="inline">
+                  <button type="submit" class="btn btn--success btn--small">Қабылдау</button>
+      </form>
+                <form method="post" action="{{ url_for('reject_enrollment', enrollment_id=e.id) }}" class="inline">
+                  <button type="submit" class="btn btn--danger btn--small">Қабылдамау</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('delete_entity', entity='enrollment', item_id=e.id) }}" class="inline" onsubmit="event.preventDefault(); const form = this; customConfirm('Бұл өтінішті жоюға сенімдісіз бе?').then(result => { if(result) { form.submit(); } }); return false;">
+                  <button type="submit" class="btn btn--danger btn--small">Жою</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- СЕБЕТ -->
+      <h2 style="margin-top: 40px;">Себет</h2>
+      <p style="color: #667; margin-bottom: 20px;">Жойылған өтініштер. Оларды қалпына келтіру немесе толығымен жоюға болады.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Аты-жөні</th><th>Email</th><th>Телефон</th><th>Курс</th><th>Оқытушы</th>
+            <th>Топ</th><th>Құны</th><th>Статус</th><th>Күні</th><th>Әрекеттер</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if deleted_enrollments %}
+            {% for e in deleted_enrollments %}
+            <tr>
+              <td>{{ e.student_name }}</td>
+              <td>{{ e.student_email }}</td>
+              <td>{{ e.student_phone }}</td>
+              <td>{{ e.course.title }}</td>
+              <td>{{ e.teacher.full_name if e.teacher else '—' }}</td>
+              <td>{{ e.group.name if e.group else '—' }}</td>
+              <td>{{ e.payment_amount|int }}₸</td>
+              <td>
+                <span class="badge {% if e.status == 'pending' %}badge-pending{% elif e.status == 'approved' %}badge-approved{% else %}badge-rejected{% endif %}">
+                  {% if e.status == 'pending' %}Күтуде{% elif e.status == 'approved' %}Мақұлданды{% else %}Қабылданбады{% endif %}
+                </span>
+              </td>
+              <td>{{ e.created_at.strftime('%d.%m.%Y') if e.created_at else '—' }}</td>
+              <td>
+                <div class="actions">
+                  <form method="post" action="{{ url_for('restore_entity', entity='enrollment', item_id=e.id) }}" class="inline">
+                    <button type="submit" class="btn btn--ghost btn--small">Қалпына келтіру</button>
+              </form>
+                  <form method="post" action="{{ url_for('permanent_delete_entity', entity='enrollment', item_id=e.id) }}" class="inline" onsubmit="event.preventDefault(); const form = this; customConfirm('Өтінішті толығымен жоюға сенімдісіз бе? Бұл әрекетті болдырмау мүмкін емес.').then(result => { if(result) { form.submit(); } }); return false;">
+                    <button type="submit" class="btn btn--danger btn--small">Толығымен жою</button>
+                  </form>
+                </div>
+            </td>
+          </tr>
+          {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="10" style="text-align: center; color: #667; padding: 40px;">Себет бос</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- КУРСЫ -->
+    <section id="courses" class="tab">
+      <h2>Курстар</h2>
+      <form class="grid" method="post" action="{{ url_for('add_course') }}">
+        <label>Атауы<input name="title" required></label>
+        <label>Сипаттама<textarea name="description"></textarea></label>
+        <label>Деңгей
+          <select name="level">
+            <option value="">Таңдаңыз</option>
+            <option value="beginner">Бастапқы</option>
+            <option value="intermediate">Орташа</option>
+            <option value="advanced">Жоғары</option>
+          </select>
+        </label>
+        <label>Тіл
+          <select name="language">
+            <option value="">Таңдаңыз</option>
+            <option value="kk">Қазақша</option>
+            <option value="ru">Орысша</option>
+            <option value="en">Ағылшынша</option>
+          </select>
+        </label>
+        <label>Бағасы<input type="number" name="price" step="0.01" placeholder="0" min="0" pattern="[0-9]+(\.[0-9]{1,2})?" oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');"></label>
+        <label>Апта<input type="number" name="duration_weeks" value="12" min="1"></label>
+        <label>Жастан бастап<input type="number" name="age_from" value="10" min="1" max="40"></label>
+        <label>
+          <span>Оқытушылар (бірнеше таңдауға болады)</span>
+          <div class="multi-select-wrapper">
+            <div class="multi-select-button" onclick="toggleDropdown(this)">
+              <span>Таңдаңыз <span class="selected-count" id="teacher-count-0">(0)</span></span>
+              <span>▼</span>
+            </div>
+            <div class="multi-select-dropdown" id="teacher-dropdown-0">
+              {% for t in teachers %}
+              <div class="multi-select-item">
+                <input type="checkbox" name="teacher_ids" value="{{ t.id }}" id="teacher-{{ t.id }}-0" onchange="updateTeacherCount(0)">
+                <label for="teacher-{{ t.id }}-0">{{ t.full_name }}{% if t.specialty %} — {{ t.specialty }}{% endif %}</label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </label>
+        <label>Сурет URL<input name="image_url" placeholder="https://..."></label>
+        <button class="btn" type="submit">Қосу</button>
+      </form>
+      <table>
+        <thead><tr><th>Атауы</th><th>Деңгей</th><th>Тіл</th><th>Бағасы</th><th>Ұзақтығы</th><th>Оқытушы</th><th>Әрекеттер</th></tr></thead>
+        <tbody>
+          {% for c in courses %}
+          <tr>
+            <td>{{ c.title }}</td>
+            <td>{% if c.level == 'beginner' %}Бастапқы{% elif c.level == 'intermediate' %}Орташа{% elif c.level == 'advanced' %}Жоғары{% else %}—{% endif %}</td>
+            <td>{% if c.language == 'kk' %}Қазақша{% elif c.language == 'ru' %}Орысша{% elif c.language == 'en' %}Ағылшынша{% else %}—{% endif %}</td>
+            <td>{{ c.price|int if c.price else 0 }}₸</td>
+            <td>{{ c.duration_weeks or 12 }} апта</td>
+            <td>
+              {% if c.teachers.all() %}
+                {% set teachers_count = c.teachers.all()|length %}
+                <span class="teachers-count-link" onclick="showTeachersModal({{ c.id }}, [{% for t in c.teachers.all() %}'{{ t.full_name }}'{% if not loop.last %},{% endif %}{% endfor %}])" style="cursor: pointer; color: #5b8cff; text-decoration: underline; font-weight: 600;">
+                  {{ teachers_count }} оқытушы
+                </span>
+              {% else %}
+                <span style="color: #999;">Оқытушылар тағайындалмаған</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="actions">
+                <button class="btn btn--ghost btn--small" onclick="editCourse({{ c.id }}, '{{ c.title|replace("'", "\\'") }}', '{{ (c.description or '')|replace("'", "\\'") }}', '{{ c.level or '' }}', '{{ c.language or '' }}', '{{ c.modality or '' }}', {{ c.price or 0 }}, {{ c.duration_weeks or 12 }}, {{ c.age_from or 10 }}, {{ c.teacher_id or 'null' }}, '{{ (c.image_url or '')|replace("'", "\\'") }}', [{% for t in c.teachers.all() %}{{ t.id }}{% if not loop.last %},{% endif %}{% endfor %}])">Өңдеу</button>
+                <form method="post" action="{{ url_for('delete_entity', entity='course', item_id=c.id) }}" class="inline">
+                  <button type="submit" class="btn btn--danger btn--small">Жою</button>
+                  
+              </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- СЕБЕТ -->
+      <h2 style="margin-top: 40px;">Себет</h2>
+      <p style="color: #667; margin-bottom: 20px;">Жойылған курстар. Оларды қалпына келтіру немесе толығымен жоюға болады.</p>
+      <table>
+        <thead><tr><th>Атауы</th><th>Деңгей</th><th>Тіл</th><th>Бағасы</th><th>Оқытушылар</th><th>Әрекеттер</th></tr></thead>
+        <tbody>
+          {% if deleted_courses %}
+            {% for c in deleted_courses %}
+            <tr>
+              <td>{{ c.title }}</td>
+              <td>{% if c.level == 'beginner' %}Бастапқы{% elif c.level == 'intermediate' %}Орташа{% elif c.level == 'advanced' %}Жоғары{% else %}—{% endif %}</td>
+              <td>{% if c.language == 'kk' %}Қазақша{% elif c.language == 'ru' %}Орысша{% elif c.language == 'en' %}Ағылшынша{% else %}—{% endif %}</td>
+              <td>{{ c.price|int if c.price else 0 }}₸</td>
+              <td>
+                {% if c.teachers.all() %}
+                  {% set teachers_count = c.teachers.all()|length %}
+                  <span class="teachers-count-link" onclick="showTeachersModal({{ c.id }}, [{% for t in c.teachers.all() %}'{{ t.full_name }}'{% if not loop.last %},{% endif %}{% endfor %}])" style="cursor: pointer; color: #5b8cff; text-decoration: underline; font-weight: 600;">
+                    {{ teachers_count }} оқытушы
+                  </span>
+                {% else %}
+                  <span style="color: #999;">Оқытушылар тағайындалмаған</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="actions">
+                  <form method="post" action="{{ url_for('restore_entity', entity='course', item_id=c.id) }}" class="inline">
+                    <button type="submit" class="btn btn--ghost btn--small">Қалпына келтіру</button>
+                  </form>
+                  <form method="post" action="{{ url_for('permanent_delete_entity', entity='course', item_id=c.id) }}" class="inline" onsubmit="event.preventDefault(); const form = this; customConfirm('Курсты толығымен жоюға сенімдісіз бе? Бұл әрекетті болдырмау мүмкін емес.').then(result => { if(result) { form.submit(); } }); return false;">
+                    <button type="submit" class="btn btn--danger btn--small">Толығымен жою</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: #667; padding: 40px;">Себет бос</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ОҚЫТУШЫЛАР -->
+    <section id="teachers" class="tab">
+      <h2>Оқытушылар</h2>
+      <form class="grid" method="post" action="{{ url_for('add_teacher') }}">
+        <label>Аты-жөні<input name="full_name" required></label>
+        <label>Телефон<input name="phone" type="tel" pattern="[0-9]{11}" maxlength="11" placeholder="87001234567" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"></label>
+        <label>Email<input type="email" name="email" required></label>
+        <label>Фото URL<input name="photo_url" placeholder="https://..."></label>
+        <label>Жұмыс орны<input name="workplace" placeholder="Мысалы: Google, Microsoft"></label>
+        <label>Білімі<textarea name="education" placeholder="Мысалы: КазНУ, Computer Science"></textarea></label>
+        <label>Тәжірибесі
+          <div style="position: relative; display: inline-block; width: 100%;">
+            <input type="number" name="experience" id="experience_input" placeholder="Мысалы: 5" min="0" step="1" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateExperienceValue(this);" onchange="updateExperienceValue(this);" style="padding-right: 50px; width: 100%;">
+            <span style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #667; pointer-events: none;">жыл</span>
+            <input type="hidden" name="experience_display" id="experience_display">
+          </div>
+        </label>
+        <script>
+          function updateExperienceValue(input) {
+            const numValue = input.value.replace(/[^0-9]/g, '');
+            if (numValue) {
+              input.value = numValue;
+              document.getElementById('experience_display').value = numValue + ' жыл';
+            } else {
+              document.getElementById('experience_display').value = '';
+            }
+          }
+        </script>
+        <label>
+          <span>Курстар</span>
+          <div class="multi-select-wrapper">
+            <div class="multi-select-button" onclick="toggleCourseDropdown(this)">
+              <span>Таңдаңыз <span class="selected-count" id="course-count-add">(0)</span></span>
+              <span>▼</span>
+            </div>
+            <div class="multi-select-dropdown" id="course-dropdown-add">
+              {% for c in courses %}
+              <div class="multi-select-item">
+                <input type="checkbox" name="course_ids" value="{{ c.id }}" id="course-add-{{ c.id }}" onchange="updateCourseCountAdd()">
+                <label for="course-add-{{ c.id }}">{{ c.title }}</label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </label>
+        <button class="btn" type="submit">Қосу</button>
+      </form>
+      <table>
+        <thead><tr><th>Аты-жөні</th><th>Курстар</th><th>Телефон</th><th>Email</th><th>Әрекеттер</th></tr></thead>
+        <tbody>
+          {% for t in teachers %}
+          <tr>
+            <td>{{ t.full_name }}</td>
+            <td>
+              {% if t.courses %}
+                {% set active_courses = t.courses|selectattr('is_deleted', 'equalto', False)|list %}
+                {% if active_courses|length > 0 %}
+                  {% set courses_count = active_courses|length %}
+                  <span class="courses-count-link" onclick="showCoursesModal({{ t.id }}, [{% for course in active_courses %}'{{ course.title|replace("'", "\\'") }}'{% if not loop.last %},{% endif %}{% endfor %}])" style="cursor: pointer; color: #5b8cff; text-decoration: underline; font-weight: 600;">
+                    {{ courses_count }} {% if courses_count == 1 %}пән{% else %}пән{% endif %}
+                  </span>
+                {% else %}
+                  <span style="color: #999;">Курстар тағайындалмаған</span>
+                {% endif %}
+              {% else %}
+                <span style="color: #999;">Курстар тағайындалмаған</span>
+              {% endif %}
+            </td>
+            <td>{{ t.phone or '—' }}</td>
+            <td>{{ t.email or '—' }}</td>
+            <td>
+              <div class="actions">
+                <button class="btn btn--ghost btn--small" onclick="editTeacher({{ t.id }}, '{{ t.full_name }}', '{{ t.phone or '' }}', '{{ t.email or '' }}', '{{ t.photo_url or '' }}', '{{ (t.workplace or '')|replace("'", "\\'") }}', '{{ (t.education or '')|replace("'", "\\'") }}', '{{ (t.experience or '')|replace("'", "\\'") }}', [{% for c in t.courses %}{{ c.id }}{% if not loop.last %},{% endif %}{% endfor %}])">Өңдеу</button>
+                <form method="post" action="{{ url_for('delete_entity', entity='teacher', item_id=t.id) }}" class="inline">
+                  <button type="submit" class="btn btn--danger btn--small">Жою</button>
+              </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- СЕБЕТ -->
+      <h2 style="margin-top: 40px;">Себет</h2>
+      <p style="color: #667; margin-bottom: 20px;">Жойылған оқытушылар. Оларды қалпына келтіру немесе толығымен жоюға болады.</p>
+      <table>
+        <thead><tr><th>Аты-жөні</th><th>Курстар</th><th>Телефон</th><th>Email</th><th>Әрекеттер</th></tr></thead>
+        <tbody>
+          {% if deleted_teachers %}
+            {% for t in deleted_teachers %}
+            <tr>
+              <td>{{ t.full_name }}</td>
+              <td>
+                {% if t.courses %}
+                  {% set active_courses = t.courses|selectattr('is_deleted', 'equalto', False)|list %}
+                  {% if active_courses|length > 0 %}
+                    {% set courses_count = active_courses|length %}
+                    <span class="courses-count-link" onclick="showCoursesModal({{ t.id }}, [{% for course in active_courses %}'{{ course.title|replace("'", "\\'") }}'{% if not loop.last %},{% endif %}{% endfor %}])" style="cursor: pointer; color: #5b8cff; text-decoration: underline; font-weight: 600;">
+                      {{ courses_count }} {% if courses_count == 1 %}пән{% else %}пән{% endif %}
+                    </span>
+                  {% else %}
+                    <span style="color: #999;">Курстар тағайындалмаған</span>
+                  {% endif %}
+                {% else %}
+                  <span style="color: #999;">Курстар тағайындалмаған</span>
+                {% endif %}
+              </td>
+              <td>{{ t.phone or '—' }}</td>
+              <td>{{ t.email or '—' }}</td>
+              <td>
+                <div class="actions">
+                  <form method="post" action="{{ url_for('restore_entity', entity='teacher', item_id=t.id) }}" class="inline">
+                    <button type="submit" class="btn btn--ghost btn--small">Қалпына келтіру</button>
+              </form>
+                  <form method="post" action="{{ url_for('permanent_delete_entity', entity='teacher', item_id=t.id) }}" class="inline" onsubmit="event.preventDefault(); const form = this; customConfirm('Оқытушыны толығымен жоюға сенімдісіз бе? Бұл әрекетті болдырмау мүмкін емес.').then(result => { if(result) { form.submit(); } }); return false;">
+                    <button type="submit" class="btn btn--danger btn--small">Толығымен жою</button>
+                  </form>
+                </div>
+            </td>
+          </tr>
+          {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" style="text-align: center; color: #667; padding: 40px;">Себет бос</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ГРУППЫ -->
+    <section id="groups" class="tab">
+      <h2>Топтар</h2>
+      <form class="grid" method="post" action="{{ url_for('add_group') }}" id="addGroupForm">
+        <label>Атауы<input name="name" required></label>
+        <label>Курс
+          <select name="course_id" required>
+            <option value="">Курсты таңдаңыз</option>
+            {% for c in courses %}
+            <option value="{{ c.id }}">{{ c.title }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Оқытушы
+          <select name="teacher_id">
+            <option value="">Тағайындалмаған</option>
+            {% for t in teachers %}
+            <option value="{{ t.id }}">{{ t.full_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Аптасына сабақ саны
+          <input type="number" name="lessons_per_week" id="lessons_per_week" min="1" max="7" value="1" required onchange="updateDaysSelection()" oninput="if(this.value > 7) this.value = 7; if(this.value < 1) this.value = 1; updateDaysSelection();">
+        </label>
+        <div id="days_selection_label" style="display: none; margin-top: 12px;">
+          <label style="font-weight: 600; color: #223; font-size: 14px; margin-bottom: 8px; display: block;">Апта күндері мен уақыты</label>
+          <div id="days_selection_container"></div>
+        </div>
+        <label>Макс. оқушылар<input type="number" name="max_students" value="12"></label>
+        <button class="btn" type="submit">Қосу</button>
+      </form>
+      <table>
+        <thead><tr><th>Атауы</th><th>Курс</th><th>Оқытушы</th><th>Кесте</th><th>Оқушылар</th><th>Әрекеттер</th></tr></thead>
+        <tbody>
+          {% for g in groups %}
+          <tr>
+            <td>{{ g.name }}</td>
+            <td>{{ g.course.title }}</td>
+            <td>{{ g.teacher.full_name if g.teacher else '—' }}</td>
+            <td>{{ g.schedule or '—' }}</td>
+            <td>
+              {% set group_students = [] %}
+              {% for e in enrollments %}
+                {% if e.group_id == g.id and e.status == 'approved' %}
+                  {% set _ = group_students.append(e.student_name) %}
+                {% endif %}
+              {% endfor %}
+              {% if group_students|length > 0 %}
+                <span class="students-count-link" onclick="showGroupStudentsModal({{ g.id }}, [{% for name in group_students %}'{{ name }}'{% if not loop.last %},{% endif %}{% endfor %}])" style="cursor: pointer; color: #5b8cff; text-decoration: underline; font-weight: 600;">
+                  {{ g.current_students }}/{{ g.max_students }}
+                </span>
+              {% else %}
+                {{ g.current_students }}/{{ g.max_students }}
+              {% endif %}
+            </td>
+            <td>
+              <div class="actions" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <button class="btn btn--ghost btn--small" onclick="editGroup({{ g.id }}, '{{ g.name }}', {{ g.course_id }}, {{ g.teacher_id or 'null' }}, '{{ g.schedule or '' }}', {{ g.max_students }}, {{ g.lessons_per_week or 1 }}, {{ g.selected_days|tojson|safe if g.selected_days else '[]' }})">Өңдеу</button>
+                <form method="post" action="{{ url_for('delete_entity', entity='group', item_id=g.id) }}" class="inline" style="margin: 0;">
+                  <button type="submit" class="btn btn--danger btn--small">Жою</button>
+              </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- СЕБЕТ -->
+      <h2 style="margin-top: 40px;">Себет</h2>
+      <p style="color: #667; margin-bottom: 20px;">Жойылған топтар. Оларды қалпына келтіру немесе толығымен жоюға болады.</p>
+      <table>
+        <thead><tr><th>Атауы</th><th>Курс</th><th>Оқытушы</th><th>Кесте</th><th>Оқушылар</th><th>Әрекеттер</th></tr></thead>
+        <tbody>
+          {% if deleted_groups %}
+            {% for g in deleted_groups %}
+            <tr>
+              <td>{{ g.name }}</td>
+              <td>{{ g.course.title }}</td>
+              <td>{{ g.teacher.full_name if g.teacher else '—' }}</td>
+              <td>{{ g.schedule or '—' }}</td>
+              <td>{{ g.current_students }}/{{ g.max_students }}</td>
+              <td>
+                <div class="actions">
+                  <form method="post" action="{{ url_for('restore_entity', entity='group', item_id=g.id) }}" class="inline">
+                    <button type="submit" class="btn btn--ghost btn--small">Қалпына келтіру</button>
+                  </form>
+                  <form method="post" action="{{ url_for('permanent_delete_entity', entity='group', item_id=g.id) }}" class="inline" onsubmit="event.preventDefault(); const form = this; customConfirm('Топты толығымен жоюға сенімдісіз бе? Бұл әрекетті болдырмау мүмкін емес.').then(result => { if(result) { form.submit(); } }); return false;">
+                    <button type="submit" class="btn btn--danger btn--small">Толығымен жою</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: #667; padding: 40px;">Себет бос</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- УЧЕНИКИ -->
+    <section id="students" class="tab">
+      <h2>Оқушылар</h2>
+
+      <!-- Существующие оқушылар -->
+      <h3 style="margin-top: 24px; margin-bottom: 12px; font-size: 18px; color: #223;">Тізім</h3>
+      <table>
+        <thead><tr><th>Аты-жөні</th><th>Телефон</th><th>Курс</th><th>Ұзақтығы</th><th>Сатып алу күні</th><th>Оқытушы</th><th>Топ</th><th>Төлем сомасы</th><th>Әрекеттер</th></tr></thead>
+        <tbody>
+          {% for s in students %}
+          <tr>
+            <td>{{ s.full_name }}</td>
+            <td>{{ s.phone or '—' }}</td>
+            {% set student_enrollment = None %}
+            {% for e in enrollments %}
+              {% if not student_enrollment and e.status == 'approved' and not e.is_deleted %}
+                {% set e_name = (e.student_name or '')|replace(' ', '')|lower %}
+                {% set s_name = (s.full_name or '')|replace(' ', '')|lower %}
+                {% set e_phone = (e.student_phone or '')|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '')|replace('+', '') %}
+                {% set s_phone = (s.phone or '')|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '')|replace('+', '') %}
+                {% if e_name == s_name and e_phone == s_phone %}
+                  {% set student_enrollment = e %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+            <td>
+              {% if student_enrollment %}
+                {% if student_enrollment.course %}
+                  {{ student_enrollment.course.title }}
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              {% else %}
+                <span style="color: #999;">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if student_enrollment %}
+                {% if student_enrollment.course %}
+                  {{ student_enrollment.course.duration_weeks or 12 }} апта
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              {% else %}
+                <span style="color: #999;">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if student_enrollment %}
+                {% if student_enrollment.created_at %}
+                  {{ student_enrollment.created_at.strftime('%d.%m.%Y') }}
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              {% else %}
+                <span style="color: #999;">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if student_enrollment %}
+                {% if student_enrollment.teacher %}
+                  {{ student_enrollment.teacher.full_name }}
+                {% elif student_enrollment.group and student_enrollment.group.teacher %}
+                  {{ student_enrollment.group.teacher.full_name }}
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              {% else %}
+                <span style="color: #999;">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if student_enrollment %}
+                {% if student_enrollment.group %}
+                  {{ student_enrollment.group.name }}
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              {% else %}
+                <span style="color: #999;">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if student_enrollment %}
+                {% if student_enrollment.payment_amount %}
+                  {{ student_enrollment.payment_amount|int }}₸
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              {% else %}
+                <span style="color: #999;">—</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="actions">
+                <button class="btn btn--ghost btn--small" onclick="editStudent({{ s.id }}, '{{ s.full_name }}', '{{ s.phone or '' }}', '{{ s.city or '' }}', '{{ (s.notes or '')|replace("'", "\\'") }}')">Өңдеу</button>
+                <form method="post" action="{{ url_for('delete_entity', entity='student', item_id=s.id) }}" class="inline">
+                  <button type="submit" class="btn btn--danger btn--small">Жою</button>
+      </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- СЕБЕТ -->
+      <h2 style="margin-top: 40px;">Себет</h2>
+      <p style="color: #667; margin-bottom: 20px;">Жойылған оқушылар. Оларды қалпына келтіру немесе толығымен жоюға болады.</p>
+      <table>
+        <thead><tr><th>Аты-жөні</th><th>Телефон</th><th>Курс</th><th>Ұзақтығы</th><th>Сатып алу күні</th><th>Оқытушы</th><th>Топ</th><th>Төлем сомасы</th><th>Әрекеттер</th></tr></thead>
+        <tbody>
+          {% if deleted_students %}
+            {% for s in deleted_students %}
+          <tr>
+              <td>{{ s.full_name }}</td>
+              <td>{{ s.phone or '—' }}</td>
+              {% set student_enrollment = None %}
+              {% for e in enrollments %}
+                {% if not student_enrollment and e.status == 'approved' and not e.is_deleted %}
+                  {% set e_name = (e.student_name or '')|replace(' ', '')|lower %}
+                  {% set s_name = (s.full_name or '')|replace(' ', '')|lower %}
+                  {% set e_phone = (e.student_phone or '')|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '')|replace('+', '') %}
+                  {% set s_phone = (s.phone or '')|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '')|replace('+', '') %}
+                  {% if e_name == s_name and e_phone == s_phone %}
+                    {% set student_enrollment = e %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+              <td>
+                {% if student_enrollment and student_enrollment.course %}
+                  {{ student_enrollment.course.title }}
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if student_enrollment and student_enrollment.course %}
+                  {{ student_enrollment.course.duration_weeks or 12 }} апта
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if student_enrollment and student_enrollment.created_at %}
+                  {{ student_enrollment.created_at.strftime('%d.%m.%Y') }}
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if student_enrollment and student_enrollment.teacher %}
+                  {{ student_enrollment.teacher.full_name }}
+                {% elif student_enrollment and student_enrollment.group and student_enrollment.group.teacher %}
+                  {{ student_enrollment.group.teacher.full_name }}
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if student_enrollment and student_enrollment.group %}
+                  {{ student_enrollment.group.name }}
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if student_enrollment and student_enrollment.payment_amount %}
+                  {{ student_enrollment.payment_amount|int }}₸
+                {% else %}
+                  <span style="color: #999;">—</span>
+                {% endif %}
+              </td>
+            <td>
+                <div class="actions">
+                  <form method="post" action="{{ url_for('restore_entity', entity='student', item_id=s.id) }}" class="inline">
+                    <button type="submit" class="btn btn--ghost btn--small">Қалпына келтіру</button>
+              </form>
+                  <form method="post" action="{{ url_for('permanent_delete_entity', entity='student', item_id=s.id) }}" class="inline" onsubmit="event.preventDefault(); const form = this; customConfirm('Оқушыны толығымен жоюға сенімдісіз бе? Бұл әрекетті болдырмау мүмкін емес.').then(result => { if(result) { form.submit(); } }); return false;">
+                    <button type="submit" class="btn btn--danger btn--small">Толығымен жою</button>
+                  </form>
+                </div>
+            </td>
+          </tr>
+          {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="9" style="text-align: center; color: #667; padding: 40px;">Себет бос</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- КУРАТОРЫ -->
+    <section id="curators" class="tab">
+      <h2>Кураторлар</h2>
+      <form class="grid" method="post" action="{{ url_for('add_curator') }}">
+        <label>Аты-жөні<input name="full_name" required></label>
+        <label>Email<input name="email" type="email" required></label>
+        <label>Телефон<input name="phone" type="tel" pattern="[0-9]{11}" maxlength="11" placeholder="87001234567" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"></label>
+        <label>Қала<input name="city"></label>
+        <button class="btn" type="submit">Қосу</button>
+      </form>
+      <table>
+        <thead><tr><th>Аты-жөні</th><th>Телефон</th><th>Қала</th><th>Әрекеттер</th></tr></thead>
+        <tbody>
+          {% for c in curators %}
+          <tr>
+            <td>{{ c.full_name }}</td><td>{{ c.phone or '—' }}</td><td>{{ c.city or '—' }}</td>
+            <td>
+              <div class="actions">
+                <button class="btn btn--ghost btn--small" onclick="editCurator({{ c.id }}, '{{ c.full_name }}', '{{ c.phone or '' }}', '{{ c.email or '' }}', '{{ c.city or '' }}')">Өңдеу</button>
+                <form method="post" action="{{ url_for('delete_entity', entity='curator', item_id=c.id) }}" class="inline">
+                  <button type="submit" class="btn btn--danger btn--small">Жою</button>
+          </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- СЕБЕТ -->
+      <h2 style="margin-top: 40px;">Себет</h2>
+      <p style="color: #667; margin-bottom: 20px;">Жойылған кураторлар. Оларды қалпына келтіру немесе толығымен жоюға болады.</p>
+      <table>
+        <thead><tr><th>Аты-жөні</th><th>Телефон</th><th>Қала</th><th>Әрекеттер</th></tr></thead>
+        <tbody>
+          {% if deleted_curators %}
+            {% for c in deleted_curators %}
+            <tr>
+              <td>{{ c.full_name }}</td>
+              <td>{{ c.phone or '—' }}</td>
+              <td>{{ c.city or '—' }}</td>
+              <td>
+                <div class="actions">
+                  <form method="post" action="{{ url_for('restore_entity', entity='curator', item_id=c.id) }}" class="inline">
+                    <button type="submit" class="btn btn--ghost btn--small">Қалпына келтіру</button>
+                  </form>
+                  <form method="post" action="{{ url_for('permanent_delete_entity', entity='curator', item_id=c.id) }}" class="inline" onsubmit="event.preventDefault(); const form = this; customConfirm('Кураторды толығымен жоюға сенімдісіз бе? Бұл әрекетті болдырмау мүмкін емес.').then(result => { if(result) { form.submit(); } }); return false;">
+                    <button type="submit" class="btn btn--danger btn--small">Толығымен жою</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="9" style="text-align: center; color: #667; padding: 40px;">Себет бос</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- МОДАЛЬНОЕ ОКНО ПРОФИЛЯ -->
+    <div id="profileModal" class="modal">
+      <div class="modal-content" style="max-width: 600px;">
+        <div class="modal-header">
+          <h3>Менің профилім</h3>
+          <button class="close-btn" onclick="closeProfileModal()">&times;</button>
+        </div>
+        <div style="max-height: 80vh; overflow-y: auto;">
+          <!-- Изменение данных профиля -->
+          <div style="margin-bottom: 32px;">
+            <h4 style="margin: 0 0 20px; font-size: 18px; font-weight: 700; color: #223;">Жеке ақпарат</h4>
+            <form method="post" action="{{ url_for('update_profile') }}" class="grid">
+              <label>Аты-жөні
+                <input name="name" value="{{ current_user.name }}" required>
+              </label>
+              <label>Email
+                <input type="email" name="email" value="{{ current_user.email }}" required>
+              </label>
+              <button class="btn" type="submit">Деректерді сақтау</button>
+            </form>
+          </div>
+
+          <!-- Изменение пароля -->
+          <div>
+            <h4 style="margin: 0 0 20px; font-size: 18px; font-weight: 700; color: #223;">Құпия сөзді өзгерту</h4>
+            <form method="post" action="{{ url_for('change_password') }}" class="grid">
+              <label>Қазіргі құпия сөз
+                <input type="password" name="current_password" required placeholder="Қазіргі құпия сөзді енгізіңіз">
+              </label>
+              <label>Жаңа құпия сөз
+                <input type="password" name="new_password" required minlength="8" pattern="^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$" oninput="validatePasswordInput(this)" placeholder="Кемінде 8 таңба, әріптер мен цифрлар">
+              </label>
+              <label>Жаңа құпия сөзді растау
+                <input type="password" name="confirm_password" required placeholder="Жаңа құпия сөзді қайта енгізіңіз">
+              </label>
+              <button class="btn" type="submit">Құпия сөзді өзгерту</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ДЛЯ СПИСКА ПРЕПОДАВАТЕЛЕЙ -->
+  <div id="teachersModal" class="modal">
+    <div class="modal-content" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3 id="teachersModalTitle">Оқытушылар</h3>
+        <button class="close-btn" onclick="closeTeachersModal()">&times;</button>
+      </div>
+      <div id="teachersModalContent" style="max-height: 400px; overflow-y: auto;">
+        <!-- Список преподавателей будет здесь -->
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ДЛЯ СПИСКА КУРСОВ -->
+  <div id="coursesModal" class="modal">
+    <div class="modal-content" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3 id="coursesModalTitle">Курстар</h3>
+        <button class="close-btn" onclick="closeCoursesModal()">&times;</button>
+      </div>
+      <div id="coursesModalContent" style="max-height: 400px; overflow-y: auto;">
+        <!-- Список курсов будет здесь -->
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ДЛЯ СПИСКА ОКУЧАЮЩИХСЯ В ГРУППЕ -->
+  <div id="groupStudentsModal" class="modal">
+    <div class="modal-content" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3 id="groupStudentsModalTitle">Оқушылар</h3>
+        <button class="close-btn" onclick="closeGroupStudentsModal()">&times;</button>
+      </div>
+      <div id="groupStudentsModalContent" style="max-height: 400px; overflow-y: auto;">
+        <!-- Список учеников будет здесь -->
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ -->
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Өңдеу</h3>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <form id="editForm" method="post">
+        <div id="editFormContent"></div>
+        <button type="submit" class="btn">Сақтау</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Tab switching with URL hash and localStorage
+    function switchTab(tabId) {
+      const target = tabId.startsWith('#') ? tabId : `#${tabId}`;
+      document.querySelectorAll('.tabs button').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      const tabElement = document.querySelector(target);
+      const button = document.querySelector(`[data-tab="${target}"]`);
+      if (tabElement) {
+        tabElement.classList.add('active');
+      }
+      if (button) {
+        button.classList.add('active');
+      }
+      // Сохраняем в URL
+      window.location.hash = target.substring(1);
+      // Сохраняем в localStorage
+      localStorage.setItem('activeTab', target);
+    }
+    
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]');
+      if(!b) return;
+      const id = b.getAttribute('data-tab');
+      switchTab(id);
+    });
+    
+    // Восстанавливаем активную вкладку при загрузке
+    (function() {
+      const hash = window.location.hash.substring(1);
+      const savedTab = localStorage.getItem('activeTab');
+      const tabToActivate = hash ? `#${hash}` : (savedTab || '#enrollments');
+      switchTab(tabToActivate);
+    })();
+
+    function closeModal() {
+      document.getElementById('editModal').classList.remove('active');
+    }
+
+    function editCourse(id, title, desc, level, lang, mod, price, weeks, age, teacherId, img, teacherIds = []) {
+      const form = document.getElementById('editForm');
+      form.action = `/edit/course/${id}`;
+      document.getElementById('modalTitle').textContent = 'Курсты өңдеу';
+      document.getElementById('editFormContent').innerHTML = `
+        <div class="form-section">
+          <label>Атауы<input name="title" value="${title.replace(/"/g, '&quot;')}" required></label>
+        </div>
+        <div class="form-section">
+          <label>Сипаттама<textarea name="description">${(desc || '').replace(/"/g, '&quot;')}</textarea></label>
+        </div>
+        <div class="form-section">
+          <label>Деңгей
+            <select name="level">
+              <option value="">Таңдаңыз</option>
+              <option value="beginner" ${level === 'beginner' ? 'selected' : ''}>Бастапқы</option>
+              <option value="intermediate" ${level === 'intermediate' ? 'selected' : ''}>Орташа</option>
+              <option value="advanced" ${level === 'advanced' ? 'selected' : ''}>Жоғары</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-section">
+          <label>Тіл
+            <select name="language">
+              <option value="">Таңдаңыз</option>
+              <option value="kk" ${lang === 'kk' ? 'selected' : ''}>Қазақша</option>
+              <option value="ru" ${lang === 'ru' ? 'selected' : ''}>Орысша</option>
+              <option value="en" ${lang === 'en' ? 'selected' : ''}>Ағылшынша</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-section">
+          <label>Бағасы<input type="number" name="price" step="0.01" value="${price}" min="0" pattern="[0-9]+(\.[0-9]{1,2})?" oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');"></label>
+        </div>
+        <div class="form-section">
+          <label>Апта<input type="number" name="duration_weeks" value="${weeks}" min="1"></label>
+        </div>
+        <div class="form-section">
+          <label>Жастан бастап<input type="number" name="age_from" value="${age}" min="1" max="40"></label>
+        </div>
+        <div class="form-section">
+          <label>Оқытушылар (бірнеше таңдауға болады)
+            <select name="teacher_ids" multiple size="5" style="min-height: 100px;">
+              {% for t in teachers %}
+              <option value="{{ t.id }}" ${Array.isArray(teacherIds) && teacherIds.includes({{ t.id }}) ? 'selected' : ''}>{{ t.full_name }}{% if t.specialty %} — {{ t.specialty }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="form-section">
+          <label>Сурет URL<input name="image_url" value="${(img || '').replace(/"/g, '&quot;')}"></label>
+        </div>
+      `;
+      document.getElementById('editModal').classList.add('active');
+    }
+
+    function updateExperienceValue(input) {
+      const numValue = input.value.replace(/[^0-9]/g, '');
+      if (numValue) {
+        input.value = numValue;
+        const displayField = input.id === 'experience_input' ? document.getElementById('experience_display') : document.getElementById('experience_display_edit');
+        if (displayField) {
+          displayField.value = numValue + ' жыл';
+        }
+      } else {
+        const displayField = input.id === 'experience_input' ? document.getElementById('experience_display') : document.getElementById('experience_display_edit');
+        if (displayField) {
+          displayField.value = '';
+        }
+      }
+    }
+
+    function updateExperienceValueEdit(input) {
+      const numValue = input.value.replace(/[^0-9]/g, '');
+      if (numValue) {
+        input.value = numValue;
+        const displayField = document.getElementById('experience_display_edit');
+        if (displayField) {
+          displayField.value = numValue + ' жыл';
+        }
+      } else {
+        const displayField = document.getElementById('experience_display_edit');
+        if (displayField) {
+          displayField.value = '';
+        }
+      }
+    }
+
+    function toggleCourseDropdown(button) {
+      const wrapper = button.closest('.multi-select-wrapper');
+      const dropdown = wrapper.querySelector('.multi-select-dropdown');
+      const isActive = dropdown.classList.contains('active');
+      
+      // Закрываем все другие выпадающие списки
+      document.querySelectorAll('.multi-select-dropdown').forEach(d => {
+        if (d !== dropdown) d.classList.remove('active');
+      });
+      document.querySelectorAll('.multi-select-button').forEach(b => {
+        if (b !== button) b.classList.remove('active');
+      });
+      
+      dropdown.classList.toggle('active', !isActive);
+      button.classList.toggle('active', !isActive);
+    }
+
+    function updateCourseCountAdd() {
+      const checkboxes = document.querySelectorAll('#course-dropdown-add input[type="checkbox"]');
+      const count = Array.from(checkboxes).filter(cb => cb.checked).length;
+      const countElement = document.getElementById('course-count-add');
+      if (countElement) {
+        countElement.textContent = `(${count})`;
+      }
+    }
+
+    function toggleCourseDropdownEdit(button) {
+      const wrapper = button.closest('.multi-select-wrapper');
+      const dropdown = wrapper.querySelector('.multi-select-dropdown');
+      const isActive = dropdown.classList.contains('active');
+      
+      // Закрываем все другие выпадающие списки
+      document.querySelectorAll('.multi-select-dropdown').forEach(d => {
+        if (d !== dropdown) d.classList.remove('active');
+      });
+      document.querySelectorAll('.multi-select-button').forEach(b => {
+        if (b !== button) b.classList.remove('active');
+      });
+      
+      dropdown.classList.toggle('active', !isActive);
+      button.classList.toggle('active', !isActive);
+    }
+
+    function updateCourseCountEdit() {
+      const checkboxes = document.querySelectorAll('#course-dropdown-edit input[type="checkbox"]');
+      const count = Array.from(checkboxes).filter(cb => cb.checked).length;
+      const countElement = document.getElementById('course-count-edit');
+      if (countElement) {
+        countElement.textContent = `(${count})`;
+      }
+    }
+
+    function editTeacher(id, name, phone, email, photo, workplace, education, experience, courseIds = []) {
+      const form = document.getElementById('editForm');
+      form.action = `/edit/teacher/${id}`;
+      document.getElementById('modalTitle').textContent = 'Оқытушыны өңдеу';
+      let courseOptions = '';
+      {% for c in courses %}
+      const isSelected{{ c.id }} = Array.isArray(courseIds) && courseIds.includes({{ c.id }});
+      courseOptions += `<div class="multi-select-item">
+        <input type="checkbox" name="course_ids" value="{{ c.id }}" id="course-edit-{{ c.id }}" ${isSelected{{ c.id }} ? 'checked' : ''} onchange="updateCourseCountEdit()">
+        <label for="course-edit-{{ c.id }}">{{ c.title }}</label>
+      </div>`;
+      {% endfor %}
+      document.getElementById('editFormContent').innerHTML = `
+        <div class="form-section">
+          <label>Аты-жөні<input name="full_name" value="${name.replace(/"/g, '&quot;')}" required></label>
+        </div>
+        <div class="form-section">
+          <label>Телефон<input name="phone" type="tel" pattern="[0-9]{11}" maxlength="11" value="${(phone || '').replace(/"/g, '&quot;').replace(/[^0-9]/g, '')}" placeholder="87001234567" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"></label>
+        </div>
+        <div class="form-section">
+          <label>Email<input type="email" name="email" value="${(email || '').replace(/"/g, '&quot;')}" required></label>
+        </div>
+        <div class="form-section">
+          <label>Фото URL<input name="photo_url" value="${(photo || '').replace(/"/g, '&quot;')}"></label>
+        </div>
+        <div class="form-section">
+          <label>Жұмыс орны<input name="workplace" value="${(workplace || '').replace(/"/g, '&quot;')}" placeholder="Мысалы: Google, Microsoft"></label>
+        </div>
+        <div class="form-section">
+          <label>Білімі<textarea name="education" placeholder="Мысалы: КазНУ, Computer Science">${(education || '').replace(/"/g, '&quot;')}</textarea></label>
+        </div>
+        <div class="form-section">
+          <label>Тәжірибесі
+            <div style="position: relative; display: inline-block; width: 100%;">
+              <input type="number" name="experience" id="experience_input_edit" value="${(experience || '').replace(/"/g, '&quot;').replace(/ жыл/g, '')}" placeholder="Мысалы: 5" min="0" step="1" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateExperienceValueEdit(this);" onchange="updateExperienceValueEdit(this);" onkeypress="return event.charCode >= 48 && event.charCode <= 57" style="padding-right: 50px; width: 100%;">
+              <span style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #667; pointer-events: none;">жыл</span>
+              <input type="hidden" name="experience_display" id="experience_display_edit">
+            </div>
+          </label>
+        </div>
+        <div class="form-section">
+          <label>Курстар
+            <div class="multi-select-wrapper">
+              <div class="multi-select-button" onclick="toggleCourseDropdownEdit(this)">
+                <span>Таңдаңыз <span class="selected-count" id="course-count-edit">(0)</span></span>
+                <span>▼</span>
+              </div>
+              <div class="multi-select-dropdown" id="course-dropdown-edit">
+                ${courseOptions}
+              </div>
+            </div>
+          </label>
+        </div>
+      `;
+      document.getElementById('editModal').classList.add('active');
+      // Обновляем счетчик выбранных курсов после загрузки формы
+      setTimeout(() => {
+        updateCourseCountEdit();
+      }, 100);
+    }
+
+    function editGroup(id, name, courseId, teacherId, schedule, maxStudents, lessonsPerWeek, selectedDaysJson) {
+      const form = document.getElementById('editForm');
+      form.action = `/edit/group/${id}`;
+      document.getElementById('modalTitle').textContent = 'Топты өңдеу';
+      
+      let scheduleData = [];
+      try {
+        const parsed = typeof selectedDaysJson === 'string' ? JSON.parse(selectedDaysJson) : (selectedDaysJson || []);
+        // Если это старый формат (массив строк), преобразуем в новый формат
+        if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === 'string') {
+          scheduleData = parsed.map(day => ({day: day, time: ''}));
+        } else {
+          scheduleData = parsed;
+        }
+      } catch (e) {
+        scheduleData = [];
+      }
+      
+      const lessonsPerWeekValue = lessonsPerWeek || 1;
+      
+      document.getElementById('editFormContent').innerHTML = `
+        <div class="form-section">
+          <label>Атауы<input name="name" value="${name.replace(/"/g, '&quot;')}" required></label>
+        </div>
+        <div class="form-section">
+          <label>Аптасына сабақ саны
+            <input type="number" name="lessons_per_week" id="edit_lessons_per_week" min="1" max="7" value="${lessonsPerWeekValue}" required onchange="updateEditDaysSelection()" oninput="if(this.value > 7) this.value = 7; if(this.value < 1) this.value = 1; updateEditDaysSelection();">
+          </label>
+        </div>
+        <div class="form-section" id="edit_days_section" style="${lessonsPerWeekValue > 1 ? '' : 'display: none;'}">
+          <label style="font-weight: 600; color: #223; font-size: 14px; margin-bottom: 8px; display: block;">Апта күндері мен уақыты</label>
+          <div id="edit_days_selection_container"></div>
+        </div>
+        <div class="form-section">
+          <label>Курс
+            <select name="course_id" required>
+              {% for c in courses %}
+              <option value="{{ c.id }}" ${courseId && courseId == {{ c.id }} ? 'selected' : ''}>{{ c.title }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="form-section">
+          <label>Оқытушы
+            <select name="teacher_id">
+              <option value="">Тағайындалмаған</option>
+              {% for t in teachers %}
+              <option value="{{ t.id }}" ${teacherId && teacherId == {{ t.id }} ? 'selected' : ''}>{{ t.full_name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="form-section">
+          <label>Макс. оқушылар<input type="number" name="max_students" value="${maxStudents}"></label>
+        </div>
+      `;
+      document.getElementById('editModal').classList.add('active');
+      
+      // Инициализируем выбор дней для редактирования
+      if (lessonsPerWeekValue > 1) {
+        setTimeout(() => {
+          updateEditDaysSelection(scheduleData);
+        }, 100);
+      }
+      
+      // Обработчик изменения количества занятий в форме редактирования
+      const editLessonsInput = document.getElementById('edit_lessons_per_week');
+      if (editLessonsInput) {
+        const originalOnChange = editLessonsInput.onchange;
+        editLessonsInput.onchange = function() {
+          const newValue = parseInt(this.value) || 1;
+          const daysSection = document.getElementById('edit_days_section');
+          if (daysSection) {
+            daysSection.style.display = newValue > 1 ? 'block' : 'none';
+          }
+          updateEditDaysSelection([]);
+          if (originalOnChange) originalOnChange.call(this);
+        };
+      }
+    }
+
+    function editStudent(id, name, phone, city, notes) {
+      const form = document.getElementById('editForm');
+      form.action = `/edit/student/${id}`;
+      document.getElementById('modalTitle').textContent = 'Оқушыны өңдеу';
+      document.getElementById('editFormContent').innerHTML = `
+        <div class="form-section">
+          <label>Аты-жөні<input name="full_name" value="${name.replace(/"/g, '&quot;')}" required></label>
+        </div>
+        <div class="form-section">
+          <label>Телефон<input name="phone" type="tel" pattern="[0-9]{11}" maxlength="11" value="${(phone || '').replace(/"/g, '&quot;')}" placeholder="87001234567" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"></label>
+        </div>
+        <div class="form-section">
+          <label>Қала<input name="city" value="${(city || '').replace(/"/g, '&quot;')}"></label>
+        </div>
+        <div class="form-section">
+          <label>Ескертпелер<textarea name="notes">${(notes || '').replace(/"/g, '&quot;')}</textarea></label>
+        </div>
+      `;
+      document.getElementById('editModal').classList.add('active');
+    }
+
+    function editCurator(id, name, phone, email, city) {
+      const form = document.getElementById('editForm');
+      form.action = `/edit/curator/${id}`;
+      document.getElementById('modalTitle').textContent = 'Кураторды өңдеу';
+      document.getElementById('editFormContent').innerHTML = `
+        <div class="form-section">
+          <label>Аты-жөні<input name="full_name" value="${name.replace(/"/g, '&quot;')}" required></label>
+        </div>
+        <div class="form-section">
+          <label>Email<input type="email" name="email" value="${(email || '').replace(/"/g, '&quot;')}" required></label>
+        </div>
+        <div class="form-section">
+          <label>Телефон<input name="phone" type="tel" pattern="[0-9]{11}" maxlength="11" value="${(phone || '').replace(/"/g, '&quot;')}" placeholder="87001234567" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"></label>
+        </div>
+        <div class="form-section">
+          <label>Қала<input name="city" value="${(city || '').replace(/"/g, '&quot;')}"></label>
+        </div>
+      `;
+      document.getElementById('editModal').classList.add('active');
+    }
+
+    // Закрытие модального окна при клике вне его
+    document.getElementById('editModal').addEventListener('click', (e) => {
+      if (e.target.id === 'editModal') closeModal();
+    });
+    function toggleDropdown(button) {
+      const dropdown = button.nextElementSibling;
+      const isActive = dropdown.classList.contains('active');
+      
+      // Закрываем все другие dropdown
+      document.querySelectorAll('.multi-select-dropdown').forEach(d => {
+        d.classList.remove('active');
+        d.previousElementSibling.classList.remove('active');
+      });
+      
+      if (!isActive) {
+        dropdown.classList.add('active');
+        button.classList.add('active');
+      }
+    }
+    
+    function updateTeacherCount(formIndex) {
+      const checkboxes = document.querySelectorAll(`input[name="teacher_ids"]`);
+      const count = Array.from(checkboxes).filter(cb => cb.checked).length;
+      const countElement = document.getElementById(`teacher-count-${formIndex}`);
+      if (countElement) {
+        countElement.textContent = `(${count})`;
+      }
+    }
+    
+    function updateCourseCount(formIndex) {
+      const checkboxes = document.querySelectorAll(`input[name="course_ids"]`);
+      const count = Array.from(checkboxes).filter(cb => cb.checked).length;
+      const countElement = document.getElementById(`course-count-${formIndex}`);
+      if (countElement) {
+        countElement.textContent = `(${count})`;
+      }
+    }
+    
+    // Закрываем dropdown при клике вне его
+    document.addEventListener('click', function(event) {
+      if (!event.target.closest('.multi-select-wrapper')) {
+        document.querySelectorAll('.multi-select-dropdown').forEach(d => {
+          d.classList.remove('active');
+          d.previousElementSibling.classList.remove('active');
+        });
+      }
+    });
+
+    function showTeachersModal(courseId, teachers) {
+      const modal = document.getElementById('teachersModal');
+      const content = document.getElementById('teachersModalContent');
+      const title = document.getElementById('teachersModalTitle');
+      
+      title.textContent = `Оқытушылар (${teachers.length})`;
+      
+      if (teachers.length === 0) {
+        content.innerHTML = '<p style="color: #667; text-align: center; padding: 20px;">Оқытушылар тағайындалмаған</p>';
+      } else {
+        content.innerHTML = '<ul style="list-style: none; padding: 0; margin: 0;">' +
+          teachers.map((teacher, index) => 
+            `<li style="padding: 12px 16px; border-bottom: 1px solid #f0f2f5; display: flex; align-items: center;">
+              <span style="display: inline-block; width: 28px; height: 28px; background: linear-gradient(135deg, #5b8cff, #9b7bff); color: #fff; border-radius: 50%; text-align: center; line-height: 28px; font-size: 12px; font-weight: 600; margin-right: 12px; flex-shrink: 0;">${index + 1}</span>
+              <span style="font-size: 14px; color: #223;">${teacher}</span>
+            </li>`
+          ).join('') +
+          '</ul>';
+      }
+      
+      modal.classList.add('active');
+    }
+
+    function closeTeachersModal() {
+      document.getElementById('teachersModal').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    function showCoursesModal(teacherId, courses) {
+      const modal = document.getElementById('coursesModal');
+      const content = document.getElementById('coursesModalContent');
+      const title = document.getElementById('coursesModalTitle');
+      
+      title.textContent = `Курстар (${courses.length})`;
+      
+      if (courses.length === 0) {
+        content.innerHTML = '<p style="color: #667; text-align: center; padding: 20px;">Курстар тағайындалмаған</p>';
+      } else {
+        content.innerHTML = '<ul style="list-style: none; padding: 0; margin: 0;">' +
+          courses.map((course, index) => 
+            `<li style="padding: 12px 16px; border-bottom: 1px solid #f0f2f5; display: flex; align-items: center;">
+              <span style="display: inline-block; width: 28px; height: 28px; background: linear-gradient(135deg, #5b8cff, #9b7bff); color: #fff; border-radius: 50%; text-align: center; line-height: 28px; font-size: 12px; font-weight: 600; margin-right: 12px; flex-shrink: 0;">${index + 1}</span>
+              <span style="font-size: 14px; color: #1a1a1a; font-weight: 500;">${course}</span>
+            </li>`
+          ).join('') +
+          '</ul>';
+      }
+      
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+    
+    function closeCoursesModal() {
+      const modal = document.getElementById('coursesModal');
+      modal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    function showGroupStudentsModal(groupId, studentNames) {
+      const modal = document.getElementById('groupStudentsModal');
+      const title = document.getElementById('groupStudentsModalTitle');
+      const content = document.getElementById('groupStudentsModalContent');
+      
+      title.textContent = `Оқушылар (${studentNames.length})`;
+      content.innerHTML = '';
+      
+      if (studentNames.length === 0) {
+        content.innerHTML = '<p style="text-align: center; color: #667; padding: 20px;">Оқушылар жоқ</p>';
+      } else {
+        const list = document.createElement('ul');
+        list.style.cssText = 'list-style: none; padding: 0; margin: 0;';
+        studentNames.forEach((name, index) => {
+          const item = document.createElement('li');
+          item.style.cssText = 'padding: 12px 16px; border-bottom: 1px solid #f0f2f5; font-size: 14px; color: #223; display: flex; align-items: center;';
+          item.innerHTML = `<span style="display: inline-block; width: 28px; height: 28px; background: linear-gradient(135deg, #5b8cff, #9b7bff); color: #fff; border-radius: 50%; text-align: center; line-height: 28px; font-size: 12px; font-weight: 600; margin-right: 12px; flex-shrink: 0;">${index + 1}</span><span>${name}</span>`;
+          list.appendChild(item);
+        });
+        content.appendChild(list);
+      }
+      
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeGroupStudentsModal() {
+      const modal = document.getElementById('groupStudentsModal');
+      modal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    // Функция для обновления выбора дней недели
+    const weekDays = [
+      { value: 'monday', label: 'Дүйсенбі' },
+      { value: 'tuesday', label: 'Сейсенбі' },
+      { value: 'wednesday', label: 'Сәрсенбі' },
+      { value: 'thursday', label: 'Бейсенбі' },
+      { value: 'friday', label: 'Жұма' },
+      { value: 'saturday', label: 'Сенбі' },
+      { value: 'sunday', label: 'Жексенбі' }
+    ];
+
+    function updateDaysSelection() {
+      const lessonsPerWeek = parseInt(document.getElementById('lessons_per_week').value) || 1;
+      const daysLabel = document.getElementById('days_selection_label');
+      const daysContainer = document.getElementById('days_selection_container');
+      
+      if (lessonsPerWeek > 1) {
+        daysLabel.style.display = 'block';
+        daysContainer.innerHTML = '';
+        
+        // Создаем выбор для каждого занятия
+        for (let i = 0; i < lessonsPerWeek; i++) {
+          const lessonWrapper = document.createElement('div');
+          lessonWrapper.style.marginBottom = '16px';
+          lessonWrapper.style.padding = '12px';
+          lessonWrapper.style.border = '1px solid #e3e7f2';
+          lessonWrapper.style.borderRadius = '10px';
+          lessonWrapper.style.background = '#fff';
+          
+          const lessonLabel = document.createElement('div');
+          lessonLabel.style.fontWeight = '600';
+          lessonLabel.style.color = '#223';
+          lessonLabel.style.fontSize = '14px';
+          lessonLabel.style.marginBottom = '8px';
+          lessonLabel.textContent = `${i + 1}-ші сабақ`;
+          
+          const buttonWrapper = document.createElement('div');
+          buttonWrapper.style.position = 'relative';
+          
+          const openButton = document.createElement('button');
+          openButton.type = 'button';
+          openButton.className = 'day-time-select-btn';
+          openButton.dataset.index = i;
+          openButton.style.width = '100%';
+          openButton.style.padding = '12px';
+          openButton.style.border = '1px solid #e3e7f2';
+          openButton.style.borderRadius = '10px';
+          openButton.style.background = '#fff';
+          openButton.style.cursor = 'pointer';
+          openButton.style.textAlign = 'left';
+          openButton.style.fontSize = '14px';
+          openButton.style.color = '#667';
+          openButton.innerHTML = '<span class="day-time-display">Күн мен уақытты таңдаңыз</span> <span style="float: right;">▼</span>';
+          
+          const dropdown = document.createElement('div');
+          dropdown.className = 'day-time-dropdown';
+          dropdown.dataset.index = i;
+          dropdown.style.display = 'none';
+          dropdown.style.position = 'absolute';
+          dropdown.style.top = '100%';
+          dropdown.style.left = '0';
+          dropdown.style.right = '0';
+          dropdown.style.background = '#fff';
+          dropdown.style.border = '1px solid #e3e7f2';
+          dropdown.style.borderRadius = '10px';
+          dropdown.style.marginTop = '4px';
+          dropdown.style.padding = '12px';
+          dropdown.style.boxShadow = '0 8px 24px rgba(0,0,0,.12)';
+          dropdown.style.zIndex = '1000';
+          
+          const daySelect = document.createElement('select');
+          daySelect.name = 'selected_days';
+          daySelect.required = true;
+          daySelect.className = 'day-select';
+          daySelect.dataset.index = i;
+          daySelect.style.width = '100%';
+          daySelect.style.padding = '8px';
+          daySelect.style.marginBottom = '8px';
+          daySelect.style.border = '1px solid #e3e7f2';
+          daySelect.style.borderRadius = '8px';
+          daySelect.innerHTML = '<option value="">Күнді таңдаңыз</option>';
+          
+          weekDays.forEach(day => {
+            const option = document.createElement('option');
+            option.value = day.value;
+            option.textContent = day.label;
+            daySelect.appendChild(option);
+          });
+          
+          const timeInput = document.createElement('input');
+          timeInput.type = 'time';
+          timeInput.name = 'lesson_times';
+          timeInput.dataset.index = i;
+          timeInput.className = 'lesson-time-input';
+          timeInput.style.width = '100%';
+          timeInput.style.padding = '8px';
+          timeInput.style.border = '1px solid #e3e7f2';
+          timeInput.style.borderRadius = '8px';
+          timeInput.required = true;
+          
+          dropdown.appendChild(daySelect);
+          dropdown.appendChild(timeInput);
+          
+          openButton.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const isActive = dropdown.style.display === 'block';
+            document.querySelectorAll('.day-time-dropdown').forEach(d => d.style.display = 'none');
+            if (!isActive) {
+              dropdown.style.display = 'block';
+            }
+          });
+          
+          daySelect.addEventListener('change', function() {
+            const selectedValue = this.value;
+            const currentIndex = parseInt(this.dataset.index);
+            const selectedDayLabel = weekDays.find(d => d.value === selectedValue)?.label || '';
+            const timeValue = timeInput.value || '';
+            const displayText = selectedDayLabel && timeValue ? `${selectedDayLabel}, ${timeValue}` : (selectedDayLabel || 'Күн мен уақытты таңдаңыз');
+            openButton.querySelector('.day-time-display').textContent = displayText;
+            
+            if (!selectedValue) {
+              updateDaysSelection();
+              return;
+            }
+            
+            // Удаляем выбранный день из всех других селектов
+            document.querySelectorAll('.day-select').forEach(select => {
+              const selectIndex = parseInt(select.dataset.index);
+              if (selectIndex !== currentIndex) {
+                const optionToRemove = select.querySelector(`option[value="${selectedValue}"]`);
+                if (optionToRemove) {
+                  optionToRemove.remove();
+                }
+                if (select.value === selectedValue) {
+                  select.value = '';
+                  const btn = document.querySelector(`.day-time-select-btn[data-index="${selectIndex}"]`);
+                  if (btn) {
+                    btn.querySelector('.day-time-display').textContent = 'Күн мен уақытты таңдаңыз';
+                  }
+                }
+              }
+            });
+            
+            const allSelectedValues = [];
+            document.querySelectorAll('.day-select').forEach(select => {
+              if (select.value && select !== this) {
+                allSelectedValues.push(select.value);
+              }
+            });
+            
+            const currentSelect = this;
+            weekDays.forEach(day => {
+              if (!allSelectedValues.includes(day.value) || day.value === selectedValue) {
+                const existingOption = currentSelect.querySelector(`option[value="${day.value}"]`);
+                if (!existingOption) {
+                  const option = document.createElement('option');
+                  option.value = day.value;
+                  option.textContent = day.label;
+                  currentSelect.appendChild(option);
+                }
+              }
+            });
+          });
+          
+          timeInput.addEventListener('change', function() {
+            const dayValue = daySelect.value;
+            const selectedDayLabel = weekDays.find(d => d.value === dayValue)?.label || '';
+            const timeValue = this.value || '';
+            const displayText = selectedDayLabel && timeValue ? `${selectedDayLabel}, ${timeValue}` : (selectedDayLabel || 'Күн мен уақытты таңдаңыз');
+            openButton.querySelector('.day-time-display').textContent = displayText;
+          });
+          
+          buttonWrapper.appendChild(openButton);
+          buttonWrapper.appendChild(dropdown);
+          
+          lessonWrapper.appendChild(lessonLabel);
+          lessonWrapper.appendChild(buttonWrapper);
+          
+          daysContainer.appendChild(lessonWrapper);
+        }
+        
+        // Закрытие dropdown при клике вне его
+        document.addEventListener('click', function(e) {
+          if (!e.target.closest('.day-time-select-btn') && !e.target.closest('.day-time-dropdown')) {
+            document.querySelectorAll('.day-time-dropdown').forEach(d => d.style.display = 'none');
+          }
+        });
+      } else {
+        daysLabel.style.display = 'none';
+        daysContainer.innerHTML = '';
+      }
+    }
+
+    // Инициализация при загрузке страницы
+    document.addEventListener('DOMContentLoaded', function() {
+      const lessonsInput = document.getElementById('lessons_per_week');
+      if (lessonsInput) {
+        updateDaysSelection();
+      }
+    });
+    
+    // Обработчик изменения количества занятий в форме редактирования
+    window.updateEditDaysSelection = function(initialScheduleData = []) {
+      const lessonsPerWeek = parseInt(document.getElementById('edit_lessons_per_week')?.value) || 1;
+      const daysContainer = document.getElementById('edit_days_selection_container');
+      const daysSection = document.getElementById('edit_days_section');
+      
+      if (!daysContainer) return;
+      
+      if (daysSection) {
+        daysSection.style.display = lessonsPerWeek > 1 ? 'block' : 'none';
+      }
+      
+      daysContainer.innerHTML = '';
+      
+      if (lessonsPerWeek > 1) {
+        // Создаем выбор для каждого занятия
+        for (let i = 0; i < lessonsPerWeek; i++) {
+          const scheduleItem = initialScheduleData[i] || {};
+          const initialDay = scheduleItem.day || '';
+          const initialTime = scheduleItem.time || '';
+          
+          const lessonWrapper = document.createElement('div');
+          lessonWrapper.style.marginBottom = '16px';
+          lessonWrapper.style.padding = '12px';
+          lessonWrapper.style.border = '1px solid #e3e7f2';
+          lessonWrapper.style.borderRadius = '10px';
+          lessonWrapper.style.background = '#fff';
+          
+          const lessonLabel = document.createElement('div');
+          lessonLabel.style.fontWeight = '600';
+          lessonLabel.style.color = '#223';
+          lessonLabel.style.fontSize = '14px';
+          lessonLabel.style.marginBottom = '8px';
+          lessonLabel.textContent = `${i + 1}-ші сабақ`;
+          
+          const buttonWrapper = document.createElement('div');
+          buttonWrapper.style.position = 'relative';
+          
+          const openButton = document.createElement('button');
+          openButton.type = 'button';
+          openButton.className = 'edit-day-time-select-btn';
+          openButton.dataset.index = i;
+          openButton.style.width = '100%';
+          openButton.style.padding = '12px';
+          openButton.style.border = '1px solid #e3e7f2';
+          openButton.style.borderRadius = '10px';
+          openButton.style.background = '#fff';
+          openButton.style.cursor = 'pointer';
+          openButton.style.textAlign = 'left';
+          openButton.style.fontSize = '14px';
+          openButton.style.color = '#667';
+          
+          const selectedDayLabel = weekDays.find(d => d.value === initialDay)?.label || '';
+          const displayText = selectedDayLabel && initialTime ? `${selectedDayLabel}, ${initialTime}` : 'Күн мен уақытты таңдаңыз';
+          openButton.innerHTML = `<span class="edit-day-time-display">${displayText}</span> <span style="float: right;">▼</span>`;
+          
+          const dropdown = document.createElement('div');
+          dropdown.className = 'edit-day-time-dropdown';
+          dropdown.dataset.index = i;
+          dropdown.style.display = 'none';
+          dropdown.style.position = 'absolute';
+          dropdown.style.top = '100%';
+          dropdown.style.left = '0';
+          dropdown.style.right = '0';
+          dropdown.style.background = '#fff';
+          dropdown.style.border = '1px solid #e3e7f2';
+          dropdown.style.borderRadius = '10px';
+          dropdown.style.marginTop = '4px';
+          dropdown.style.padding = '12px';
+          dropdown.style.boxShadow = '0 8px 24px rgba(0,0,0,.12)';
+          dropdown.style.zIndex = '1000';
+          
+          const daySelect = document.createElement('select');
+          daySelect.name = 'selected_days';
+          daySelect.required = true;
+          daySelect.className = 'edit-day-select';
+          daySelect.dataset.index = i;
+          daySelect.style.width = '100%';
+          daySelect.style.padding = '8px';
+          daySelect.style.marginBottom = '8px';
+          daySelect.style.border = '1px solid #e3e7f2';
+          daySelect.style.borderRadius = '8px';
+          daySelect.innerHTML = '<option value="">Күнді таңдаңыз</option>';
+          
+          weekDays.forEach(day => {
+            const option = document.createElement('option');
+            option.value = day.value;
+            option.textContent = day.label;
+            if (day.value === initialDay) {
+              option.selected = true;
+            }
+            daySelect.appendChild(option);
+          });
+          
+          const timeInput = document.createElement('input');
+          timeInput.type = 'time';
+          timeInput.name = 'lesson_times';
+          timeInput.dataset.index = i;
+          timeInput.className = 'edit-lesson-time-input';
+          timeInput.style.width = '100%';
+          timeInput.style.padding = '8px';
+          timeInput.style.border = '1px solid #e3e7f2';
+          timeInput.style.borderRadius = '8px';
+          timeInput.required = true;
+          if (initialTime) {
+            timeInput.value = initialTime;
+          }
+          
+          dropdown.appendChild(daySelect);
+          dropdown.appendChild(timeInput);
+          
+          openButton.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const isActive = dropdown.style.display === 'block';
+            document.querySelectorAll('.edit-day-time-dropdown').forEach(d => d.style.display = 'none');
+            if (!isActive) {
+              dropdown.style.display = 'block';
+            }
+          });
+          
+          daySelect.addEventListener('change', function() {
+            const selectedValue = this.value;
+            const currentIndex = parseInt(this.dataset.index);
+            const selectedDayLabel = weekDays.find(d => d.value === selectedValue)?.label || '';
+            const timeValue = timeInput.value || '';
+            const displayText = selectedDayLabel && timeValue ? `${selectedDayLabel}, ${timeValue}` : (selectedDayLabel || 'Күн мен уақытты таңдаңыз');
+            openButton.querySelector('.edit-day-time-display').textContent = displayText;
+            
+            if (!selectedValue) {
+              const currentSchedule = [];
+              document.querySelectorAll('.edit-day-select').forEach(s => {
+                const idx = parseInt(s.dataset.index);
+                const timeVal = document.querySelector(`.edit-lesson-time-input[data-index="${idx}"]`)?.value || '';
+                if (s.value) {
+                  currentSchedule.push({day: s.value, time: timeVal});
+                }
+              });
+              updateEditDaysSelection(currentSchedule);
+              return;
+            }
+            
+            // Удаляем выбранный день из всех других селектов
+            document.querySelectorAll('.edit-day-select').forEach(select => {
+              const selectIndex = parseInt(select.dataset.index);
+              if (selectIndex !== currentIndex) {
+                const optionToRemove = select.querySelector(`option[value="${selectedValue}"]`);
+                if (optionToRemove) {
+                  optionToRemove.remove();
+                }
+                if (select.value === selectedValue) {
+                  select.value = '';
+                  const btn = document.querySelector(`.edit-day-time-select-btn[data-index="${selectIndex}"]`);
+                  if (btn) {
+                    btn.querySelector('.edit-day-time-display').textContent = 'Күн мен уақытты таңдаңыз';
+                  }
+                }
+              }
+            });
+            
+            const allSelectedValues = [];
+            document.querySelectorAll('.edit-day-select').forEach(select => {
+              if (select.value && select !== this) {
+                allSelectedValues.push(select.value);
+              }
+            });
+            
+            const currentSelect = this;
+            weekDays.forEach(day => {
+              if (!allSelectedValues.includes(day.value) || day.value === selectedValue) {
+                const existingOption = currentSelect.querySelector(`option[value="${day.value}"]`);
+                if (!existingOption) {
+                  const option = document.createElement('option');
+                  option.value = day.value;
+                  option.textContent = day.label;
+                  currentSelect.appendChild(option);
+                }
+              }
+            });
+          });
+          
+          timeInput.addEventListener('change', function() {
+            const dayValue = daySelect.value;
+            const selectedDayLabel = weekDays.find(d => d.value === dayValue)?.label || '';
+            const timeValue = this.value || '';
+            const displayText = selectedDayLabel && timeValue ? `${selectedDayLabel}, ${timeValue}` : (selectedDayLabel || 'Күн мен уақытты таңдаңыз');
+            openButton.querySelector('.edit-day-time-display').textContent = displayText;
+          });
+          
+          buttonWrapper.appendChild(openButton);
+          buttonWrapper.appendChild(dropdown);
+          
+          lessonWrapper.appendChild(lessonLabel);
+          lessonWrapper.appendChild(buttonWrapper);
+          
+          daysContainer.appendChild(lessonWrapper);
+        }
+        
+        // Инициализируем удаление уже выбранных дней из других селектов
+        setTimeout(() => {
+          document.querySelectorAll('.edit-day-select').forEach(select => {
+            if (select.value) {
+              const selectedValue = select.value;
+              const currentIndex = parseInt(select.dataset.index);
+              
+              document.querySelectorAll('.edit-day-select').forEach(otherSelect => {
+                const otherIndex = parseInt(otherSelect.dataset.index);
+                if (otherIndex !== currentIndex) {
+                  const optionToRemove = otherSelect.querySelector(`option[value="${selectedValue}"]`);
+                  if (optionToRemove) {
+                    optionToRemove.remove();
+                  }
+                }
+              });
+            }
+          });
+        }, 50);
+        
+        // Закрытие dropdown при клике вне его
+        document.addEventListener('click', function(e) {
+          if (!e.target.closest('.edit-day-time-select-btn') && !e.target.closest('.edit-day-time-dropdown')) {
+            document.querySelectorAll('.edit-day-time-dropdown').forEach(d => d.style.display = 'none');
+          }
+        });
+      }
+    };
+
+    // Функции для работы с профилем
+    function openProfileModal() {
+      document.getElementById('profileModal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+      document.getElementById('profileDropdown').style.display = 'none';
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    // Обработчик клика на иконку профиля
+    document.getElementById('profileBtn').addEventListener('click', function(e) {
+      e.stopPropagation();
+      const dropdown = document.getElementById('profileDropdown');
+      dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+    });
+
+    // Закрытие выпадающего меню при клике вне его
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('#profileBtn') && !e.target.closest('#profileDropdown')) {
+        document.getElementById('profileDropdown').style.display = 'none';
+      }
+    });
+
+    // Закрытие модальных окон при клике вне их
+    document.addEventListener('click', function(event) {
+      if (event.target.classList.contains('modal')) {
+        if (event.target.id === 'teachersModal') {
+          closeTeachersModal();
+        } else if (event.target.id === 'coursesModal') {
+          closeCoursesModal();
+        } else if (event.target.id === 'groupStudentsModal') {
+          closeGroupStudentsModal();
+        } else if (event.target.id === 'profileModal') {
+          closeProfileModal();
+        }
+      }
+    });
+
+    // Закрытие модальных окон по Escape
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeTeachersModal();
+        closeCoursesModal();
+        closeProfileModal();
+      }
+    });
+    // Фильтрация запросов
+    function filterEnrollments() {
+      const searchInput = document.getElementById('enrollmentSearch');
+      const statusFilter = document.getElementById('enrollmentStatusFilter');
+      const searchTerm = (searchInput.value || '').toLowerCase().trim();
+      const statusValue = statusFilter.value;
+      
+      const rows = document.querySelectorAll('#enrollmentsTableBody tr');
+      let visibleCount = 0;
+      
+      rows.forEach(row => {
+        const rowStatus = row.getAttribute('data-status');
+        const rowName = row.getAttribute('data-name') || '';
+        
+        // Проверка статуса
+        const statusMatch = statusValue === 'all' || rowStatus === statusValue;
+        
+        // Проверка поиска
+        const nameMatch = !searchTerm || rowName.includes(searchTerm);
+        
+        if (statusMatch && nameMatch) {
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+      
+      // Показываем сообщение, если ничего не найдено
+      let noResultsRow = document.getElementById('noEnrollmentsResults');
+      if (visibleCount === 0) {
+        if (!noResultsRow) {
+          noResultsRow = document.createElement('tr');
+          noResultsRow.id = 'noEnrollmentsResults';
+          noResultsRow.innerHTML = '<td colspan="10" style="text-align: center; color: #667; padding: 40px;">Ешқандай нәтиже табылмады</td>';
+          document.getElementById('enrollmentsTableBody').appendChild(noResultsRow);
+        }
+        noResultsRow.style.display = '';
+      } else {
+        if (noResultsRow) {
+          noResultsRow.style.display = 'none';
+        }
+      }
+    }
+    
+    // Валидация пароля на клиенте
+    function validatePasswordInput(input) {
+      const password = input.value;
+      const specialChars = /[!@#$%^&*(),.?":{}|<>]/;
+      
+      // Проверка: не должен начинаться со специальных символов
+      if (password.length > 0 && specialChars.test(password[0])) {
+        input.setCustomValidity('Құпия сөз арнайы таңбалардан басталуы мүмкін емес');
+        return;
+      }
+      
+      // Проверка: минимум 8 символов
+      if (password.length > 0 && password.length < 8) {
+        input.setCustomValidity('Құпия сөз кемінде 8 таңбадан тұруы керек');
+        return;
+      }
+      
+      // Проверка: должны быть и буквы, и цифры
+      const hasLetter = /[A-Za-z]/.test(password);
+      const hasDigit = /\d/.test(password);
+      
+      if (password.length > 0 && (!hasLetter || !hasDigit)) {
+        input.setCustomValidity('Құпия сөзде әріптер мен цифрлар болуы керек');
+        return;
+      }
+      
+      input.setCustomValidity('');
+    }
+  </script>
+</body>
+</html>

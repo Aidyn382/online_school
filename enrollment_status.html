@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Өтініш статусы — Online School</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .status-wrap{max-width:700px;margin:60px auto;padding:20px}
+    .status-card{background:#fff;border:1px solid #eef1f7;border-radius:20px;padding:40px;box-shadow:0 10px 40px rgba(20,30,70,.08);text-align:center}
+    .status-icon{width:80px;height:80px;margin:0 auto 24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px}
+    .status-icon.pending{background:#fff3cd;color:#856404}
+    .status-icon.approved{background:#d4edda;color:#155724}
+    .status-icon.rejected{background:#f8d7da;color:#721c24}
+    .status-title{font-size:28px;font-weight:800;margin-bottom:12px;color:#223}
+    .status-text{font-size:16px;color:#667;margin-bottom:32px;line-height:1.6}
+    .info-box{background:#f5f7ff;border:1px solid #e5e9f7;border-radius:12px;padding:24px;margin:24px 0;text-align:left}
+    .info-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e5e9f7}
+    .info-row:last-child{border-bottom:none}
+    .info-label{color:#667;font-weight:600}
+    .info-value{color:#223;font-weight:600}
+    .btn-home{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:linear-gradient(90deg,#5b8cff,#9b7bff);color:#fff;text-decoration:none;border-radius:12px;font-weight:700;margin-top:16px}
+    .btn-home:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(91,140,255,.25)}
+    @media (max-width:640px){.status-card{padding:24px}}
+  </style>
+</head>
+<body>
+  <div class="status-wrap">
+    <div class="status-card">
+      {% if enrollment.status == 'pending' %}
+      <div class="status-icon pending">⏳</div>
+      <h1 class="status-title">Растауды күтеміз</h1>
+      <p class="status-text">Сіздің курска өтінішіңіз сәтті жіберілді және қаралуда. Біз жақын арада растау үшін сізбен байланысамыз.</p>
+      {% elif enrollment.status == 'approved' %}
+      <div class="status-icon approved">✅</div>
+      <h1 class="status-title">Өтініш мақұлданды!</h1>
+      <p class="status-text">Құттықтаймыз! Сіздің өтінішіңіз әкімші тарапынан мақұлданды. Жақында сізбен куратор одан әрі нұсқаулар үшін байланысады.</p>
+      {% else %}
+      <div class="status-icon rejected">❌</div>
+      <h1 class="status-title">Өтініш қабылданбады</h1>
+      <p class="status-text">Өкінішке орай, сіздің өтінішіңіз қабылданбады. Толығырақ ақпарат алу үшін бізбен байланысыңыз.</p>
+      {% endif %}
+
+      <div class="info-box">
+        <div class="info-row">
+          <span class="info-label">Өтініш нөмірі:</span>
+          <span class="info-value">#{{ enrollment.id }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Аты-жөні:</span>
+          <span class="info-value">{{ enrollment.student_name }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Email:</span>
+          <span class="info-value">{{ enrollment.student_email }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Телефон:</span>
+          <span class="info-value">{{ enrollment.student_phone }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Курс:</span>
+          <span class="info-value">{{ enrollment.course.title }}</span>
+        </div>
+        {% if enrollment.teacher %}
+        <div class="info-row">
+          <span class="info-label">Оқытушы:</span>
+          <span class="info-value">{{ enrollment.teacher.full_name }}</span>
+        </div>
+        {% endif %}
+        {% if enrollment.group %}
+        <div class="info-row">
+          <span class="info-label">Топ:</span>
+          <span class="info-value">{{ enrollment.group.name }}</span>
+        </div>
+        {% endif %}
+        {% if enrollment.abonement_type %}
+        <div class="info-row">
+          <span class="info-label">Абонемент:</span>
+          <span class="info-value">{{ enrollment.abonement_type.name }} ({{ enrollment.abonement_type.lessons_count }} сабақ)</span>
+        </div>
+        {% endif %}
+        <div class="info-row">
+          <span class="info-label">Төлем сомасы:</span>
+          <span class="info-value">{{ enrollment.payment_amount|int }}₸</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Берілген күні:</span>
+          <span class="info-value">{{ enrollment.created_at.strftime('%d.%m.%Y %H:%M') if enrollment.created_at else '—' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Статус:</span>
+          <span class="info-value">
+            {% if enrollment.status == 'pending' %}Растауды күтуде
+            {% elif enrollment.status == 'approved' %}Мақұлданды
+            {% else %}Қабылданбады
+            {% endif %}
+          </span>
+        </div>
+      </div>
+
+      <a href="/" class="btn-home">Басты бетке оралу</a>
+    </div>
+  </div>
+</body>
+</html>
+

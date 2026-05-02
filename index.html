@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online School — балалар мен жасөспірімдерге арналған бағдарламалау</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <!-- FLASH MESSAGES -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-messages">
+      {% for category, message in messages %}
+      <div class="flash-message {{ category }}">
+        <span>{{ message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <script>
+      setTimeout(() => {
+        document.querySelectorAll('.flash-message').forEach(msg => {
+          msg.style.animation = 'slideOut 0.3s ease-out';
+          setTimeout(() => msg.remove(), 300);
+        });
+      }, 5000);
+    </script>
+    <style>
+      @keyframes slideOut{to{transform:translateX(400px);opacity:0}}
+    </style>
+    {% endif %}
+  {% endwith %}
+  
+  <!-- NAVBAR -->
+  <header class="nav">
+    <div class="nav__inner">
+      <div class="nav__left">
+        <a class="brand" href="/">Online<span>School</span></a>
+      </div>
+      <div class="nav__center">
+        <label class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="searchInput" type="search" placeholder="Курстарды іздеу…">
+        </label>
+      </div>
+      <div class="nav__right">
+        <a class="nav__link" href="/purchase">Курс сатып алу</a>
+        {% if current_user.is_authenticated %}
+          {% if current_user.role in ['admin', 'employee', 'teacher', 'curator'] %}
+            <a class="nav__link" href="/dashboard">Админ панелі</a>
+          {% endif %}
+          <a class="nav__link" href="/logout">Шығу</a>
+        {% else %}
+          <a class="nav__link" href="/login">Кіру</a>
+        {% endif %}
+        <a class="nav__link" id="btnHelp">Көмек</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero__grid">
+      <div class="hero__content">
+        <h1><span>Веб-сайттар</span>, ойындар және ЖИ-жобалар жасауды үйренеміз</h1>
+        <p>10–17 жас аралығындағы балаларға арналған онлайн бағдарламалау мектебі. Әр сабақта тәжірибе, кураторлардың қолдауы, жобаларды қорғау.</p>
+        <div class="hero__actions">
+          <a href="/purchase" class="btn btn--primary">Курс сатып алу</a>
+          <a href="#courses" class="btn btn--ghost">Курстарды қарау</a>
+        </div>
+        <div class="hero__stats">
+          <div><strong>6+</strong><span>бағыт</span></div>
+          <div><strong>10 000+</strong><span>орындалған тапсырма</span></div>
+          <div><strong>24/7</strong><span>материалдарға қолжетімділік</span></div>
+        </div>
+      </div>
+      <div class="hero__image">
+        <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80" alt="Бағдарламалау оқуы" style="width: 100%; height: 420px; object-fit: cover; border-radius: 20px; box-shadow: 0 20px 60px rgba(20,30,70,.18);" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1498050108023-c5249f4df085?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80';">
+      </div>
+    </div>
+  </section>
+
+  <!-- COURSES -->
+  <section class="section" id="courses">
+    <div class="section__head">
+      <h2>Танымал курстар</h2>
+      <p>Бағытты таңдап, дәл қазір бастаңыз.</p>
+    </div>
+    <div class="cards">
+      {% if courses %}
+        {% for course in courses %}
+      <article class="card">
+          {% if course.image_url %}
+            {% if '?' in course.image_url %}
+              <img src="{{ course.image_url }}" alt="{{ course.title }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1555255707-c07966088b7b?w=800&h=600&fit=crop&auto=format&q=80';" loading="lazy" style="width:100%;height:180px;object-fit:cover;display:block;background:#f0f0f0">
+            {% else %}
+              <img src="{{ course.image_url }}?w=800&h=600&fit=crop&auto=format&q=80" alt="{{ course.title }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1555255707-c07966088b7b?w=800&h=600&fit=crop&auto=format&q=80';" loading="lazy" style="width:100%;height:180px;object-fit:cover;display:block;background:#f0f0f0">
+            {% endif %}
+          {% else %}
+            <img src="https://images.unsplash.com/photo-1516321318423-f06f85b504d1?w=800&h=600&fit=crop&auto=format&q=80" alt="{{ course.title }}" loading="lazy" style="width:100%;height:180px;object-fit:cover;display:block;background:#f0f0f0">
+          {% endif %}
+        <div class="card__body">
+            <h3>{{ course.title }}</h3>
+            <p>{{ course.description or 'Тәжірибелік бағдарламалау курсы' }}</p>
+            <div class="card__tags">
+              <span>{{ course.duration_weeks or 12 }} апта</span>
+              <span>{{ course.age_from or 10 }} жастан бастап</span>
+              {% if course.price %}<span>{{ course.price|int }}₸</span>{% endif %}
+        </div>
+            <a class="btn btn--small" href="/purchase?course_id={{ course.id }}">Сатып алу</a>
+        </div>
+      </article>
+        {% endfor %}
+      {% else %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: #f5f7ff; border-radius: 16px; border: 1px solid #e5e9f7;">
+          <p style="font-size: 18px; color: #667; margin-bottom: 16px;">Курстар әлі қосылмаған</p>
+          <p style="color: #889; font-size: 14px;">Әкімші панелінде курс қосыңыз</p>
+        </div>
+      {% endif %}
+    </div>
+    <div id="results" class="ajax"></div>
+  </section>
+
+  <!-- TEACHERS -->
+  {% if teachers %}
+  <section class="section">
+    <div class="section__head">
+      <h2>Біздің оқытушылар</h2>
+      <p>Индустрияда тәжірибесі бар тәжірибелі оқытушылар.</p>
+    </div>
+    <div class="teachers-carousel-wrapper">
+      <button class="carousel-btn carousel-btn--prev" onclick="moveTeachersCarousel(-1)" aria-label="Алдыңғы">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+      <div class="teachers-carousel" id="teachersCarousel">
+        <div class="teachers-carousel-track" id="teachersTrack">
+          {% for teacher in teachers %}
+          <article class="card teacher-card">
+            <div style="width:100%;height:380px;background:#f5f7ff;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;position:relative;cursor:pointer" onclick="openTeacherModal({{ teacher.id }}, '{{ teacher.full_name|replace("'", "\\'") }}', '{{ (teacher.specialty or "")|replace("'", "\\'") }}', '{{ (teacher.phone or "")|replace("'", "\\'") }}', '{{ (teacher.email or "")|replace("'", "\\'") }}', '{{ (teacher.bio or "")|replace("'", "\\'")|replace("\n", " ") }}', '{{ (teacher.photo_url or "")|replace("'", "\\'") }}', '{{ (teacher.workplace or "")|replace("'", "\\'") }}', '{{ (teacher.education or "")|replace("'", "\\'")|replace("\n", " ") }}', '{{ (teacher.experience or "")|replace("'", "\\'") }}', [{% for course in teacher.courses %}'{{ course.title|replace("'", "\\'") }}'{% if not loop.last %}, {% endif %}{% endfor %}])">
+              <img src="{{ teacher.photo_url or 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&h=600&fit=crop&auto=format&q=80' }}" alt="{{ teacher.full_name }}" loading="lazy" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block" onerror="this.src='https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&h=600&fit=crop&auto=format&q=80'">
+            </div>
+            <div class="card__body">
+              <h3>{{ teacher.full_name }}</h3>
+              <p>{{ teacher.specialty or 'Бағдарламалау оқытушысы' }}</p>
+              {% if teacher.bio %}<p class="muted" style="font-size: 13px; line-height: 1.4; margin-top: 8px;">{{ teacher.bio[:80] }}{% if teacher.bio|length > 80 %}...{% endif %}</p>{% endif %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+      <button class="carousel-btn carousel-btn--next" onclick="moveTeachersCarousel(1)" aria-label="Келесі">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </button>
+    </div>
+    <div class="carousel-dots" id="teachersDots"></div>
+  </section>
+  {% endif %}
+
+  <!-- TESTIMONIAL -->
+  <section class="split">
+    <div class="split__image">
+      <img src="https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?q=80&w=1600&auto=format&fit=crop" alt="Сабақтағы оқушылар">
+    </div>
+    <div class="split__content">
+      <h2>Тәжірибе, қолдау және <span>мотивация</span></h2>
+      <ul class="list">
+        <li>Аптасына 2 рет Discord-та онлайн сабақтар - тікелей байланыс оқытушымен</li>
+        <li>Куратор тапсырмалар мен жобаларға көмектеседі - 24/7 қолдау</li>
+        <li>Қорытынды қорғау және сертификат - курсты аяқтағаннан кейін</li>
+        <li>Практикалық жобалар - нақты дағдыларды дамыту</li>
+        <li>Топтық жұмыс - басқа оқушылармен бірге оқу</li>
+        <li>Жеке дамыту жоспары - әр оқушыға жеке көзқарас</li>
+        <li>Материалдарға 24/7 қолжетімділік - кез келген уақытта оқу</li>
+        <li>Тәжірибелі оқытушылар - индустрияда жұмыс істеген мамандар</li>
+      </ul>
+      <a class="btn btn--primary" href="/purchase">Курс сатып алу</a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer__grid">
+      <div>
+        <div class="brand brand--sm">Online<span>School</span></div>
+        <p>Балалар мен жасөспірімдерге арналған онлайн бағдарламалау мектебі.</p>
+      </div>
+      <div>
+        <h4>Курстар</h4>
+        <a href="/purchase">Курс сатып алу</a>
+        <a href="#courses">Барлық курстар</a>
+      </div>
+      <div>
+        <h4>Байланыстар</h4>
+        <a href="mailto:hello@online.school">hello@online.school</a>
+        <a href="#">Instagram</a>
+        <a href="#">Telegram</a>
+      </div>
+    </div>
+    <div class="footer__copy">© 2025 Online School</div>
+  </footer>
+
+  <!-- PANELS -->
+  <aside class="side" id="helpPanel" aria-hidden="true">
+    <header><strong>Көмек</strong><button class="btn btn--ghost" id="closeHelp">Жабу</button></header>
+    <div class="content">
+      <p>Жиі қойылатын сұрақтар: кесте, төлем, тоқтату. Бізге жазыңыз: <a href="mailto:hello@online.school">hello@online.school</a></p>
+    </div>
+  </aside>
+
+  <!-- TEACHER MODAL -->
+  <div class="teacher-modal" id="teacherModal" onclick="closeTeacherModal(event)">
+    <div class="teacher-modal__content" onclick="event.stopPropagation()">
+      <button class="teacher-modal__close" onclick="closeTeacherModal()" aria-label="Жабу">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+      <div class="teacher-modal__header">
+        <img id="teacherModalPhoto" src="" alt="" class="teacher-modal__photo">
+        <div class="teacher-modal__info">
+          <h2 id="teacherModalName"></h2>
+          <p id="teacherModalSpecialty" class="teacher-modal__specialty"></p>
+        </div>
+      </div>
+      <div class="teacher-modal__body">
+        <div class="teacher-modal__section" id="teacherModalExperience"></div>
+        <div class="teacher-modal__section" id="teacherModalEducation"></div>
+        <div class="teacher-modal__section" id="teacherModalWorkplace"></div>
+        <div class="teacher-modal__section" id="teacherModalCourses"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script>
+    // Teachers Carousel
+    let currentTeacherIndex = 0;
+    const totalTeachers = {{ teachers|length }};
+    
+    function getTeachersPerView() {
+      return window.innerWidth > 1024 ? 3 : window.innerWidth > 640 ? 2 : 1;
+    }
+    
+    function updateTeachersCarousel() {
+      const track = document.getElementById('teachersTrack');
+      if (!track) return;
+      
+      const teachersPerView = getTeachersPerView();
+      const totalSlides = Math.ceil(totalTeachers / teachersPerView);
+      const carousel = track.parentElement;
+      const cardWidth = carousel.offsetWidth / teachersPerView - (18 * (teachersPerView - 1)) / teachersPerView;
+      const gap = 18;
+      const offset = -(currentTeacherIndex * (cardWidth + gap) * teachersPerView);
+      
+      track.style.transform = `translateX(${offset}px)`;
+      
+      // Update dots
+      const dots = document.querySelectorAll('.carousel-dot');
+      dots.forEach((dot, i) => {
+        dot.classList.toggle('active', i === currentTeacherIndex);
+      });
+    }
+    
+    function moveTeachersCarousel(direction) {
+      const teachersPerView = getTeachersPerView();
+      const totalSlides = Math.ceil(totalTeachers / teachersPerView);
+      
+      currentTeacherIndex += direction;
+      if (currentTeacherIndex < 0) currentTeacherIndex = totalSlides - 1;
+      if (currentTeacherIndex >= totalSlides) currentTeacherIndex = 0;
+      updateTeachersCarousel();
+    }
+    
+    // Create dots
+    function initTeachersDots() {
+      const dotsContainer = document.getElementById('teachersDots');
+      if (!dotsContainer) return;
+      
+      const teachersPerView = getTeachersPerView();
+      const totalSlides = Math.ceil(totalTeachers / teachersPerView);
+      
+      dotsContainer.innerHTML = '';
+      for (let i = 0; i < totalSlides; i++) {
+        const dot = document.createElement('button');
+        dot.className = 'carousel-dot' + (i === 0 ? ' active' : '');
+        dot.setAttribute('aria-label', `Слайд ${i + 1}`);
+        dot.onclick = () => {
+          currentTeacherIndex = i;
+          updateTeachersCarousel();
+        };
+        dotsContainer.appendChild(dot);
+      }
+    }
+    
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      if (totalTeachers > 0) {
+        initTeachersDots();
+        setTimeout(updateTeachersCarousel, 100);
+      }
+    });
+    
+    // Update on resize
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        currentTeacherIndex = 0;
+        initTeachersDots();
+        updateTeachersCarousel();
+      }, 250);
+    });
+
+    // Teacher Modal Functions
+    function openTeacherModal(id, name, specialty, phone, email, bio, photo, workplace, education, experience, courses) {
+      const modal = document.getElementById('teacherModal');
+      const defaultPhoto = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&h=600&fit=crop&auto=format&q=80';
+      
+      document.getElementById('teacherModalPhoto').src = photo || defaultPhoto;
+      document.getElementById('teacherModalPhoto').alt = name;
+      document.getElementById('teacherModalName').textContent = name;
+      document.getElementById('teacherModalSpecialty').textContent = specialty || 'Бағдарламалау оқытушысы';
+      
+      // Experience - всегда показываем (первым)
+      const experienceSection = document.getElementById('teacherModalExperience');
+      if (experience && experience.trim()) {
+        experienceSection.innerHTML = '<h3>Тәжірибесі</h3><p>' + experience + '</p>';
+      } else {
+        experienceSection.innerHTML = '<h3>Тәжірибесі</h3><p style="color: #999;">Ақпарат қосылмаған</p>';
+      }
+      experienceSection.style.display = 'block';
+      
+      // Education - всегда показываем
+      const educationSection = document.getElementById('teacherModalEducation');
+      if (education && education.trim()) {
+        educationSection.innerHTML = '<h3>Білімі</h3><p>' + education.replace(/\n/g, '<br>') + '</p>';
+      } else {
+        educationSection.innerHTML = '<h3>Білімі</h3><p style="color: #999;">Ақпарат қосылмаған</p>';
+      }
+      educationSection.style.display = 'block';
+      
+      // Workplace - всегда показываем (Бұрынғы жұмыс істеген жерлері)
+      const workplaceSection = document.getElementById('teacherModalWorkplace');
+      if (workplace && workplace.trim()) {
+        workplaceSection.innerHTML = '<h3>Бұрынғы жұмыс істеген жерлері</h3><p>' + workplace + '</p>';
+      } else {
+        workplaceSection.innerHTML = '<h3>Бұрынғы жұмыс істеген жерлері</h3><p style="color: #999;">Ақпарат қосылмаған</p>';
+      }
+      workplaceSection.style.display = 'block';
+      
+      // Courses - показываем курсы, которые ведет преподаватель
+      const coursesSection = document.getElementById('teacherModalCourses');
+      if (courses && courses.length > 0) {
+        const coursesList = courses.map(c => '<span style="display:inline-block;background:#f0f4ff;color:#4a6cf7;padding:4px 12px;border-radius:12px;margin:4px 4px 4px 0;font-size:13px;">' + c + '</span>').join('');
+        coursesSection.innerHTML = '<h3>Курстар</h3><div style="margin-top:8px;">' + coursesList + '</div>';
+      } else {
+        coursesSection.innerHTML = '<h3>Курстар</h3><p style="color: #999;">Курстар тағайындалмаған</p>';
+      }
+      coursesSection.style.display = 'block';
+      
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+    
+    function closeTeacherModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      const modal = document.getElementById('teacherModal');
+      modal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+    
+    // Close modal on Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeTeacherModal();
+      }
+    });
+  </script>
+</body>
+</html>

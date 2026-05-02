@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Курс сатып алу — Online School</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <style>
+      .flash-messages{position:fixed;top:80px;right:20px;z-index:1000;max-width:400px}
+      .flash-message{padding:14px 18px;margin-bottom:12px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);animation:slideIn 0.3s ease-out;display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px}
+      .flash-message.success{background:#d4edda;color:#155724;border-left:4px solid #28a745}
+      .flash-message.danger{background:#f8d7da;color:#721c24;border-left:4px solid #dc3545}
+      .flash-message.warning{background:#fff3cd;color:#856404;border-left:4px solid #ffc107}
+      .flash-message.info{background:#d1ecf1;color:#0c5460;border-left:4px solid #17a2b8}
+      @keyframes slideIn{from{transform:translateX(400px);opacity:0}to{transform:translateX(0);opacity:1}}
+    </style>
+    {% endif %}
+  {% endwith %}
+  <style>
+    .purchase-wrap{max-width:900px;margin:40px auto;padding:20px}
+    .purchase-form{background:#fff;border:1px solid #eef1f7;border-radius:20px;padding:32px;box-shadow:0 10px 40px rgba(20,30,70,.08)}
+    .form-group{margin-bottom:20px}
+    .form-group label{display:block;margin-bottom:8px;font-weight:600;color:#223}
+    .form-group input,.form-group select,.form-group textarea{width:100%;padding:12px 16px;border:1px solid #e5e9f5;border-radius:12px;font-size:15px;font-family:Inter,sans-serif}
+    .form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:#5b8cff;box-shadow:0 0 0 3px rgba(91,140,255,.1)}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .card-input{position:relative}
+    .card-input input{padding-right:60px}
+    .card-icon{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:40px;height:26px;background:#e5e9f5;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#667}
+    .btn-submit{width:100%;padding:16px;background:linear-gradient(90deg,#5b8cff,#9b7bff);color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 12px 30px rgba(91,140,255,.25);margin-top:8px}
+    .btn-submit:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(91,140,255,.3)}
+    .price-display{background:#f5f7ff;border:2px solid #e5e9f7;border-radius:12px;padding:20px;margin:24px 0;text-align:center}
+    .price-display .label{font-size:14px;color:#667;margin-bottom:8px}
+    .price-display .amount{font-size:32px;font-weight:800;color:#5b8cff}
+    .back-link{display:inline-flex;align-items:center;gap:8px;color:#5b8cff;text-decoration:none;margin-bottom:20px;font-weight:600}
+    .back-link:hover{text-decoration:underline}
+    @media (max-width:640px){.form-row{grid-template-columns:1fr}.purchase-wrap{padding:12px}}
+  </style>
+</head>
+<body>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-messages">
+      {% for category, message in messages %}
+      <div class="flash-message {{ category }}">
+        <span>{{ message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <script>
+      setTimeout(() => {
+        document.querySelectorAll('.flash-message').forEach(msg => {
+          msg.style.animation = 'slideOut 0.3s ease-out';
+          setTimeout(() => msg.remove(), 300);
+        });
+      }, 5000);
+    </script>
+    <style>
+      @keyframes slideOut{to{transform:translateX(400px);opacity:0}}
+    </style>
+    {% endif %}
+  {% endwith %}
+  
+  <div class="purchase-wrap">
+    <a href="/" class="back-link">← Басты бетке оралу</a>
+    <h1 style="margin:0 0 8px;font-size:32px">Курс сатып алу</h1>
+    <p style="color:#667;margin-bottom:32px">Курсқа тіркелу үшін форманы толтырыңыз</p>
+
+    <form method="POST" action="{{ url_for('purchase_submit') }}" class="purchase-form">
+      <!-- Жеке деректер -->
+      <h2 style="margin:0 0 20px;font-size:20px">Жеке деректер</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Аты-жөні *</label>
+          <input type="text" name="student_name" required>
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" name="student_email" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Телефон *</label>
+        <input type="tel" name="student_phone" id="phoneInput" placeholder="777781888806" maxlength="11" pattern="[0-9]{11}" required oninput="validatePhone(this)">
+      </div>
+
+      <!-- Курс таңдау -->
+      <h2 style="margin:32px 0 20px;font-size:20px">Курс таңдау</h2>
+      <div class="form-group">
+        <label>Курс *</label>
+        <select name="course_id" id="courseSelect" required>
+          <option value="">Курсты таңдаңыз</option>
+          {% if courses %}
+            {% for course in courses %}
+            <option value="{{ course.id }}" data-price="{{ course.price or 0 }}" {% if request.args.get('course_id')|int == course.id %}selected{% endif %}>
+              {{ course.title }} {% if course.price %}({{ course.price|int }}₸){% endif %}
+            </option>
+            {% endfor %}
+          {% else %}
+            <option value="" disabled>Курстар әлі қосылмаған</option>
+          {% endif %}
+        </select>
+      </div>
+
+      <!-- Оқытушы таңдау -->
+      <div class="form-group">
+        <label>Оқытушы *</label>
+        <select name="teacher_id" id="teacherSelect" required onchange="loadGroups()">
+          <option value="">Алдымен курс таңдаңыз</option>
+        </select>
+      </div>
+
+      <!-- Топ таңдау -->
+      <div class="form-group">
+        <label>Топ *</label>
+        <select name="group_id" id="groupSelect" required>
+          <option value="">Алдымен оқытушы таңдаңыз</option>
+        </select>
+      </div>
+
+      <div class="price-display" id="priceDisplay">
+        <div class="label">Төлемге</div>
+        <div class="amount" id="totalPrice">0₸</div>
+      </div>
+
+      <!-- Карта деректері -->
+      <h2 style="margin:32px 0 20px;font-size:20px">Төлем</h2>
+      <div class="form-group">
+        <label>Карта нөмірі *</label>
+        <div class="card-input">
+          <input type="text" name="card_number" placeholder="1234567890123456" maxlength="16" required oninput="formatCardNumber(this)" pattern="[0-9]{16}">
+          <div class="card-icon">💳</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Карта иесінің аты *</label>
+        <input type="text" name="card_holder" placeholder="NURBOLAT NURZHANOV" required style="text-transform:uppercase">
+      </div>
+
+      <button type="submit" class="btn-submit">Төлеу және өтініш жіберу</button>
+    </form>
+  </div>
+
+  <script>
+    function validatePhone(input) {
+      // Удаляем все символы кроме цифр
+      let value = input.value.replace(/\D/g, '');
+      // Ограничиваем до 11 цифр
+      if (value.length > 11) {
+        value = value.substring(0, 11);
+      }
+      input.value = value;
+      
+      // Проверяем валидность
+      if (value.length === 11) {
+        input.setCustomValidity('');
+        input.style.borderColor = '#28a745';
+      } else if (value.length > 0) {
+        input.setCustomValidity('Телефон нөмірі 11 цифр болуы керек');
+        input.style.borderColor = '#dc3545';
+      } else {
+        input.setCustomValidity('');
+        input.style.borderColor = '#e5e9f5';
+      }
+    }
+
+    function formatCardNumber(input) {
+      // Удаляем все нецифровые символы
+      let value = input.value.replace(/\D/g, '');
+      // Ограничиваем до 16 цифр
+      if (value.length > 16) {
+        value = value.substring(0, 16);
+      }
+      input.value = value;
+    }
+
+    function loadTeachers() {
+      const courseId = document.getElementById('courseSelect').value;
+      const teacherSelect = document.getElementById('teacherSelect');
+      const groupSelect = document.getElementById('groupSelect');
+      const priceDisplay = document.getElementById('priceDisplay');
+      const totalPrice = document.getElementById('totalPrice');
+      
+      teacherSelect.innerHTML = '<option value="">Жүктелуде...</option>';
+      groupSelect.innerHTML = '<option value="">Алдымен оқытушы таңдаңыз</option>';
+      
+      if (!courseId) {
+        teacherSelect.innerHTML = '<option value="">Алдымен курс таңдаңыз</option>';
+        priceDisplay.style.display = 'none';
+        return;
+      }
+
+      // Получаем цену курса
+      const courseOption = document.getElementById('courseSelect').options[document.getElementById('courseSelect').selectedIndex];
+      const coursePrice = courseOption.dataset.price || 0;
+      totalPrice.textContent = Math.round(coursePrice) + '₸';
+      priceDisplay.style.display = 'block';
+
+      fetch(`/api/teachers/${courseId}`)
+        .then(r => r.json())
+        .then(teachers => {
+          if (teachers.length === 0) {
+            teacherSelect.innerHTML = '<option value="">Осы курс үшін оқытушы табылмады</option>';
+            teacherSelect.value = '';
+          } else {
+            teacherSelect.innerHTML = '<option value="">Оқытушыны таңдаңыз *</option>';
+            teachers.forEach(t => {
+              const option = document.createElement('option');
+              option.value = t.id;
+              option.textContent = t.name; // Только имя и фамилия, без дополнительной информации
+              teacherSelect.appendChild(option);
+            });
+            // Автоматически выбираем первого оқытушы
+            if (teachers.length > 0) {
+              teacherSelect.value = teachers[0].id;
+              // Загружаем топы для выбранного оқытушы
+              loadGroups();
+            }
+          }
+        })
+        .catch(() => {
+          teacherSelect.innerHTML = '<option value="">Жүктеу қатесі</option>';
+          teacherSelect.value = '';
+        });
+    }
+
+    function loadGroups() {
+      const teacherId = document.getElementById('teacherSelect').value;
+      const groupSelect = document.getElementById('groupSelect');
+      groupSelect.innerHTML = '<option value="">Жүктелуде...</option>';
+      
+      if (!teacherId) {
+        groupSelect.innerHTML = '<option value="">Алдымен оқытушы таңдаңыз</option>';
+        return;
+      }
+
+      fetch(`/api/groups/${teacherId}`)
+        .then(r => r.json())
+        .then(groups => {
+          if (groups.length === 0) {
+            groupSelect.innerHTML = '<option value="">Бос топтар жоқ</option>';
+          } else {
+            groupSelect.innerHTML = '<option value="">Топты таңдаңыз *</option>';
+            groups.forEach(g => {
+              const option = document.createElement('option');
+              option.value = g.id;
+              option.textContent = g.schedule || 'Кесте нақтыланады'; // Отображаем расписание вместо названия
+              groupSelect.appendChild(option);
+            });
+          }
+        })
+        .catch(() => {
+          groupSelect.innerHTML = '<option value="">Жүктеу қатесі</option>';
+        });
+    }
+
+    // Загрузить оқытушы при загрузке страницы, если курс уже выбран
+    window.addEventListener('DOMContentLoaded', () => {
+      const courseSelect = document.getElementById('courseSelect');
+      if (courseSelect.value) {
+        loadTeachers();
+      }
+      // Автоматически загружать оқытушы при изменении курса
+      courseSelect.addEventListener('change', function() {
+        if (this.value) {
+          loadTeachers();
+        } else {
+          const teacherSelect = document.getElementById('teacherSelect');
+          teacherSelect.innerHTML = '<option value="">Алдымен курс таңдаңыз</option>';
+          const groupSelect = document.getElementById('groupSelect');
+          groupSelect.innerHTML = '<option value="">Алдымен оқытушы таңдаңыз</option>';
+        }
+      });
+    });
+  </script>
+</body>
+</html>
+

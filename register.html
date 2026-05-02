@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Тіркелу — Online School</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .wrap{max-width:720px;margin:0 auto;padding:20px}
+    .card{background:#fff;border:1px solid #eef1f7;border-radius:16px;padding:20px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    label{display:block;font-size:13px;color:#334}
+    input,select{width:100%;padding:10px;border:1px solid #e3e7f2;border-radius:10px}
+    .btn{background:#5b8cff;color:#fff;border:none;border-radius:10px;padding:10px 12px;cursor:pointer;margin-top:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Тіркелу</h1>
+    <div class="card">
+      <form method="post">
+        <div class="grid">
+          <label>Аты-жөні<input name="name" required></label>
+          <label>Email<input type="email" name="email" required></label>
+          <label>Рөл
+            <select name="role">
+              <option value="student">Оқушы</option>
+              <option value="employee">Қызметкер</option>
+              <option value="admin">Админ</option>
+            </select>
+          </label>
+          <label>Құпия сөз<input type="password" name="password" required minlength="8" pattern="^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$" oninput="validatePasswordInput(this)" placeholder="Кемінде 8 таңба, әріптер мен цифрлар">
+            <small style="color: #667; font-size: 12px; margin-top: 4px; display: block;">Кемінде 8 таңба, әріптер мен цифрлар қажет. Арнайы таңбалардан басталуы мүмкін емес.</small>
+          </label>
+        </div>
+        <button class="btn" type="submit">Аккаунт құру</button>
+      </form>
+    </div>
+  </div>
+  <script>
+    // Валидация пароля на клиенте
+    function validatePasswordInput(input) {
+      const password = input.value;
+      const specialChars = /[!@#$%^&*(),.?":{}|<>]/;
+      
+      // Проверка: не должен начинаться со специальных символов
+      if (password.length > 0 && specialChars.test(password[0])) {
+        input.setCustomValidity('Құпия сөз арнайы таңбалардан басталуы мүмкін емес');
+        return;
+      }
+      
+      // Проверка: минимум 8 символов
+      if (password.length > 0 && password.length < 8) {
+        input.setCustomValidity('Құпия сөз кемінде 8 таңбадан тұруы керек');
+        return;
+      }
+      
+      // Проверка: должны быть и буквы, и цифры
+      const hasLetter = /[A-Za-z]/.test(password);
+      const hasDigit = /\d/.test(password);
+      
+      if (password.length > 0 && (!hasLetter || !hasDigit)) {
+        input.setCustomValidity('Құпия сөзде әріптер мен цифрлар болуы керек');
+        return;
+      }
+      
+      input.setCustomValidity('');
+    }
+  </script>
+</body>
+</html>
